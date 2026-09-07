@@ -28,6 +28,7 @@ MANIFEST
 
 # Virtual Environments
 .env
+.env.example
 .venv
 env/
 venv/
