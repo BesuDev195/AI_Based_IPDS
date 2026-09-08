@@ -41,6 +41,14 @@ class Settings(BaseSettings):
         default=0.75, ge=0.0, le=1.0,
         description="Minimum confidence score required to trigger prevention actions"
     )
+    ALERT_CONFIDENCE_THRESHOLD: float = Field(
+        default=0.50, ge=0.0, le=1.0,
+        description="Minimum confidence score required to generate a security incident alert"
+    )
+    BLOCK_CONFIDENCE_THRESHOLD: float = Field(
+        default=0.80, ge=0.0, le=1.0,
+        description="Minimum confidence score required to trigger IP blocking"
+    )
     ML_FALLBACK_SIMULATION_ENABLED: bool = Field(
         default=True,
         description="Whether to use fallback heuristic model when no model file is present"
@@ -48,8 +56,8 @@ class Settings(BaseSettings):
 
     # Intrusion Prevention Settings
     AUTO_PREVENTION_ENABLED: bool = Field(
-        default=True,
-        description="Automatically block IP if attack is detected with high confidence"
+        default=False,
+        description="Automatically block IP if attack is detected with high confidence (disabled by default in development)"
     )
     FIREWALL_BACKEND: str = Field(
         default="simulation",
@@ -58,6 +66,14 @@ class Settings(BaseSettings):
     DEFAULT_BLOCK_DURATION_MINUTES: int = Field(
         default=60,
         description="Default duration for IP block in minutes (0 for permanent)"
+    )
+    IP_WHITELIST: List[str] = Field(
+        default=["127.0.0.1", "::1", "localhost"],
+        description="List of protected IP addresses or subnets that are never blocked"
+    )
+    AGENT_API_KEY_HEADER: str = Field(
+        default="X-Agent-Key",
+        description="HTTP header name used by Target Server IPDS Agents for authentication"
     )
 
     # Security & Auth

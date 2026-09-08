@@ -2,13 +2,16 @@ from typing import Optional
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from fastapi.security.api_key import APIKeyHeader
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.security import verify_api_key, decode_access_token
 from app.db.session import get_db
 from app.models.user import User
+from app.models.agent import Agent
 from app.schemas.auth import UserRole
 from app.services.auth_service import AuthService, get_auth_service
+from app.services.agent_service import AgentService, get_agent_service
 from app.services.detection_service import DetectionService, get_detection_service
 from app.services.prevention_service import PreventionService, get_prevention_service
 
@@ -16,6 +19,8 @@ oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/auth/login/oauth2",
     auto_error=False
 )
+
+agent_key_header = APIKeyHeader(name=settings.AGENT_API_KEY_HEADER, auto_error=False)
 
 
 async def get_current_user(
@@ -71,10 +76,32 @@ async def get_current_active_sysadmin(
     return current_user
 
 
+async def verify_agent_key(
+    api_key: Optional[str] = Depends(agent_key_header),
+    db: AsyncSession = Depends(get_db),
+    agent_service: AgentService = Depends(get_agent_service)
+) -> Agent:
+    """Validates the Target Server IPDS Agent API key and returns the Agent."""
+    if not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing required agent authentication key in header."
+        )
+    agent = await agent_service.authenticate_agent(db, api_key)
+    if not agent:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or deactivated agent credentials."
+        )
+    return agent
+
+
 __all__ = [
     "get_db",
     "verify_api_key",
+    "verify_agent_key",
     "get_auth_service",
+    "get_agent_service",
     "get_detection_service",
     "get_prevention_service",
     "get_current_user",

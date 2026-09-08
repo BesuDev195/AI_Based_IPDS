@@ -101,3 +101,47 @@ def is_private_ip(ip_str: str) -> bool:
         return ip_obj.is_private or ip_obj.is_loopback
     except ValueError:
         return False
+
+
+def is_whitelisted_ip(ip_str: str) -> bool:
+    """Checks if an IP address is in the configured whitelist (e.g. localhost, loopback)."""
+    cleaned = ip_str.strip()
+    if cleaned in settings.IP_WHITELIST:
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(cleaned)
+        if ip_obj.is_loopback:
+            return True
+        for whitelisted in settings.IP_WHITELIST:
+            if "/" in whitelisted:
+                if ip_obj in ipaddress.ip_network(whitelisted, strict=False):
+                    return True
+            elif cleaned == whitelisted:
+                return True
+    except ValueError:
+        pass
+    return False
+
+
+# ------------------------------------------------------------------------------
+# Agent Authentication Credentials
+# ------------------------------------------------------------------------------
+
+def hash_agent_key(api_key: str) -> str:
+    """Computes SHA-256 hex digest of an agent API key for safe database storage."""
+    import hashlib
+    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+
+
+def generate_agent_credentials() -> tuple[str, str]:
+    """Generates unique (agent_uuid, plaintext_api_key).
+    
+    The plaintext API key is shown only once upon registration.
+    """
+    import uuid
+    import secrets
+    agent_uuid = str(uuid.uuid4())
+    raw_token = secrets.token_urlsafe(32)
+    plaintext_key = f"ipds_agent_{raw_token}"
+    return agent_uuid, plaintext_key
+

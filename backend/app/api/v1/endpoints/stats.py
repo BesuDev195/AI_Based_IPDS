@@ -3,13 +3,15 @@
 
 from typing import Dict, Any
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db, get_current_active_sysadmin
 from app.models.alert import Alert
 from app.models.network_log import NetworkLog
 from app.models.blocked_ip import BlockedIP
-from app.schemas.common import AttackType
+from app.models.agent import Agent
+from app.models.prevention_command import PreventionCommand
+from app.schemas.common import AttackType, CommandStatus, AgentStatus
 
 router = APIRouter()
 
@@ -30,13 +32,29 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
     ).scalar() or 0
     total_benign = total_logs - total_attacks
 
-    # 3. Breakdown by attack class
+    # 3. Breakdown by attack class (support both DoS/DOS and PortScan/SCAN)
     dos_count = (
-        await db.execute(select(func.count(NetworkLog.id)).where(NetworkLog.prediction == AttackType.DOS.value))
+        await db.execute(
+            select(func.count(NetworkLog.id)).where(
+                or_(
+                    NetworkLog.prediction == AttackType.DOS.value,
+                    NetworkLog.prediction == "DOS",
+                    NetworkLog.prediction == "DoS"
+                )
+            )
+        )
     ).scalar() or 0
 
     portscan_count = (
-        await db.execute(select(func.count(NetworkLog.id)).where(NetworkLog.prediction == AttackType.PORT_SCAN.value))
+        await db.execute(
+            select(func.count(NetworkLog.id)).where(
+                or_(
+                    NetworkLog.prediction == AttackType.PORT_SCAN.value,
+                    NetworkLog.prediction == "SCAN",
+                    NetworkLog.prediction == "PortScan"
+                )
+            )
+        )
     ).scalar() or 0
 
     # 4. Active blocked IPs
@@ -49,6 +67,33 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
         await db.execute(select(func.count(Alert.id)).where(Alert.is_resolved.is_(False)))
     ).scalar() or 0
 
+    # 6. Target Server IPDS Agent Statistics
+    total_agents = (await db.execute(select(func.count(Agent.id)))).scalar() or 0
+    active_agents = (
+        await db.execute(
+            select(func.count(Agent.id)).where(
+                Agent.is_active.is_(True),
+                Agent.status == AgentStatus.ACTIVE.value
+            )
+        )
+    ).scalar() or 0
+
+    # 7. Prevention Command Statistics
+    pending_commands = (
+        await db.execute(
+            select(func.count(PreventionCommand.id)).where(
+                PreventionCommand.status == CommandStatus.PENDING.value
+            )
+        )
+    ).scalar() or 0
+    executed_commands = (
+        await db.execute(
+            select(func.count(PreventionCommand.id)).where(
+                PreventionCommand.status == CommandStatus.EXECUTED.value
+            )
+        )
+    ).scalar() or 0
+
     return {
         "network_traffic": {
             "total_events_analyzed": total_logs,
@@ -59,9 +104,17 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
         "attack_breakdown": {
             "DoS": dos_count,
             "PortScan": portscan_count,
+            "SCAN": portscan_count,
+            "DOS": dos_count,
         },
         "prevention_stats": {
             "active_blocked_ips": active_blocks,
             "unresolved_alerts": unresolved_alerts,
+            "pending_commands": pending_commands,
+            "executed_commands": executed_commands,
+        },
+        "agent_stats": {
+            "total_agents": total_agents,
+            "active_agents": active_agents,
         }
     }

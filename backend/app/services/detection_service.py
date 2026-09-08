@@ -1,17 +1,19 @@
-"""Intrusion Detection Service orchestrating preprocessing, ML prediction,
-
-logging, alert generation, and automated prevention escalation.
+"""Intrusion Detection Service orchestrating normalization, feature extraction,
+ML prediction, decision engine evaluation, database persistence, and mitigation commands.
 """
 
-from typing import List, Optional
+from typing import List, Optional, Union, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.logging import logger
+from app.core.normalizer import LogNormalizer, NormalizedEvent
 from app.models.alert import Alert
 from app.models.network_log import NetworkLog
+from app.ml.feature_extractor import NetworkFeatureExtractor
 from app.ml.predictor import MLPredictor, PredictionResult
+from app.services.decision_engine import DecisionEngine, SecurityAction, MitigationDecision, decision_engine
 from app.services.prevention_service import PreventionService, get_prevention_service
-from app.schemas.common import AttackType, ActionTaken, SeverityLevel
+from app.schemas.common import AttackType, DetectionClass, ActionTaken, SeverityLevel
 from app.schemas.detection import DetectionResponse, BatchDetectionResponse
 from app.schemas.network_log import NetworkTrafficInput
 
@@ -22,33 +24,57 @@ class DetectionService:
     def __init__(
         self,
         predictor: Optional[MLPredictor] = None,
-        prevention_service: Optional[PreventionService] = None
+        prevention_service: Optional[PreventionService] = None,
+        engine: Optional[DecisionEngine] = None
     ):
         self.predictor = predictor or MLPredictor()
         self.prevention_service = prevention_service or get_prevention_service()
+        self.decision_engine = engine or decision_engine
 
     async def analyze_event(
         self,
         session: AsyncSession,
-        traffic: NetworkTrafficInput,
-        auto_prevent: Optional[bool] = None
+        traffic: Union[NetworkTrafficInput, Dict[str, Any], str],
+        auto_prevent: Optional[bool] = None,
+        agent_id: Optional[int] = None
     ) -> DetectionResponse:
-        """Processes a single network event through the AI-NIDPS pipeline."""
-        # 1. ML Feature Extraction and Inference
-        prediction_result: PredictionResult = self.predictor.predict(traffic)
-        _, feature_dict = self.predictor.preprocessor.extract_features(traffic)
+        """Processes a single network event through the full AI-IPDS pipeline:
 
-        # 2. Persist raw/processed network log to database
+        1. Normalize raw input -> NormalizedEvent
+        2. Feature Extraction (Scanning & DoS specific)
+        3. Inference -> Standardized PredictionResult (NORMAL, SCAN, DOS)
+        4. Decision Engine -> Evaluate policy (LOG_ONLY, ALERT, REQUEST_BLOCK)
+        5. Persist NetworkLog, Alert, and PreventionCommand in Supabase
+        6. Return standardized DetectionResponse
+        """
+        # 1. Normalization
+        event: NormalizedEvent = LogNormalizer.normalize(traffic)
+
+        # 2. Feature Extraction
+        feature_vector, feature_dict = NetworkFeatureExtractor.extract(event)
+
+        # 3. ML / Rule-based Detection
+        prediction_result: PredictionResult = self.predictor.predict(event)
+
+        # 4. Decision Engine Evaluation
+        decision: MitigationDecision = self.decision_engine.evaluate(
+            prediction=prediction_result,
+            auto_prevent_override=auto_prevent
+        )
+
+        # 5. Persist NetworkLog in database
         network_log = NetworkLog(
-            source_ip=traffic.source_ip,
-            destination_ip=traffic.destination_ip,
-            source_port=traffic.source_port,
-            destination_port=traffic.destination_port,
-            protocol=traffic.protocol.value if hasattr(traffic.protocol, "value") else str(traffic.protocol),
-            flow_duration=traffic.flow_duration,
-            packet_count=traffic.packet_count,
-            byte_count=traffic.byte_count,
-            tcp_flags=traffic.tcp_flags,
+            agent_id=agent_id,
+            source_ip=event.source_ip,
+            destination_ip=event.destination_ip,
+            source_port=event.source_port,
+            destination_port=event.destination_port,
+            protocol=event.protocol,
+            flow_duration=event.flow_duration,
+            packet_count=event.packet_count,
+            byte_count=event.byte_count,
+            tcp_flags=event.tcp_flags,
+            raw_log=event.raw_log,
             raw_features=feature_dict,
             prediction=prediction_result.predicted_class.value,
             confidence=prediction_result.confidence,
@@ -58,97 +84,101 @@ class DetectionService:
         await session.flush()  # assign network_log.id
 
         action_taken = ActionTaken.NONE
-        severity: Optional[SeverityLevel] = None
         alert_id: Optional[int] = None
         blocked_id: Optional[int] = None
+        command_id: Optional[int] = None
 
-        # 3. If Attack Detected, escalate to Alert & Prevention
-        if prediction_result.is_attack:
-            # Map severity based on attack type
-            if prediction_result.predicted_class == AttackType.DOS:
-                severity = SeverityLevel.CRITICAL if prediction_result.confidence > 0.90 else SeverityLevel.HIGH
-            elif prediction_result.predicted_class == AttackType.PORT_SCAN:
-                severity = SeverityLevel.HIGH if prediction_result.confidence > 0.85 else SeverityLevel.MEDIUM
-            else:
-                severity = SeverityLevel.MEDIUM
-
-            # Determine whether auto-blocking should trigger
-            should_auto_prevent = (
-                auto_prevent if auto_prevent is not None else settings.AUTO_PREVENTION_ENABLED
-            )
-            meets_threshold = (
-                prediction_result.confidence >= settings.DETECTION_CONFIDENCE_THRESHOLD
-            )
-
-            if should_auto_prevent and meets_threshold:
-                # Trigger IP blocking via PreventionService
-                reason = (
-                    f"Automated block: {prediction_result.predicted_class.value} detected "
-                    f"with {prediction_result.confidence * 100:.1f}% confidence"
-                )
-                blocked_record, _ = await self.prevention_service.block_ip(
-                    session=session,
-                    ip_address=traffic.source_ip,
-                    reason=reason,
-                    attack_type=prediction_result.predicted_class,
-                    duration_minutes=settings.DEFAULT_BLOCK_DURATION_MINUTES,
-                    auto_blocked=True
-                )
-                action_taken = ActionTaken.BLOCKED
-                blocked_id = blocked_record.id
-            else:
-                action_taken = ActionTaken.ALERT_ONLY
-
-            # Create Security Alert record
+        # 6. Action Execution based on Decision Engine
+        if decision.action == SecurityAction.REQUEST_BLOCK:
+            # Create Security Alert
             alert = Alert(
                 network_log_id=network_log.id,
-                source_ip=traffic.source_ip,
-                destination_ip=traffic.destination_ip,
+                source_ip=event.source_ip,
+                destination_ip=event.destination_ip,
                 attack_type=prediction_result.predicted_class.value,
-                severity=severity.value,
+                severity=decision.severity.value if decision.severity else SeverityLevel.HIGH.value,
                 confidence=prediction_result.confidence,
-                action_taken=action_taken.value,
+                action_taken=ActionTaken.BLOCKED.value,
                 is_resolved=False,
-                description=(
-                    f"{prediction_result.predicted_class.value} detected from {traffic.source_ip} "
-                    f"targeting port {traffic.destination_port}."
-                )
+                description=f"{prediction_result.reason}. Firewall block rule dispatched to IPDS Agent."
             )
             session.add(alert)
             await session.flush()
             alert_id = alert.id
+
+            # Dispatch Prevention Command to Agent
+            blocked_record, cmd = await self.prevention_service.block_ip(
+                session=session,
+                ip_address=event.source_ip,
+                reason=decision.reason,
+                attack_type=prediction_result.predicted_class,
+                duration_minutes=decision.block_duration_minutes,
+                auto_blocked=True,
+                agent_id=agent_id,
+                alert_id=alert_id
+            )
+            action_taken = ActionTaken.BLOCKED
+            blocked_id = blocked_record.id
+            command_id = cmd.id
+
+        elif decision.action == SecurityAction.ALERT:
+            # Create Security Alert (no block command dispatched)
+            alert = Alert(
+                network_log_id=network_log.id,
+                source_ip=event.source_ip,
+                destination_ip=event.destination_ip,
+                attack_type=prediction_result.predicted_class.value,
+                severity=decision.severity.value if decision.severity else SeverityLevel.MEDIUM.value,
+                confidence=prediction_result.confidence,
+                action_taken=ActionTaken.ALERT_ONLY.value,
+                is_resolved=False,
+                description=f"{prediction_result.reason}. Alert generated."
+            )
+            session.add(alert)
+            await session.flush()
+            alert_id = alert.id
+            action_taken = ActionTaken.ALERT_ONLY
+
+        else:
+            action_taken = ActionTaken.NONE
 
         await session.commit()
         await session.refresh(network_log)
 
         # Message formulation
         if action_taken == ActionTaken.BLOCKED:
-            msg = f"Attack '{prediction_result.predicted_class.value}' detected. Source IP {traffic.source_ip} was blocked."
+            msg = f"Attack '{prediction_result.standard_class.value}' detected. Mitigation command #{command_id} queued for target server agent."
         elif action_taken == ActionTaken.ALERT_ONLY:
-            msg = f"Attack '{prediction_result.predicted_class.value}' detected. Alert #{alert_id} generated."
+            msg = f"Attack '{prediction_result.standard_class.value}' detected. Alert #{alert_id} generated."
         else:
-            msg = f"Normal traffic from {traffic.source_ip} verified as BENIGN."
+            msg = f"Normal traffic from {event.source_ip} verified as NORMAL."
 
         return DetectionResponse(
             log_id=network_log.id,
-            source_ip=traffic.source_ip,
-            destination_ip=traffic.destination_ip,
+            source_ip=event.source_ip,
+            destination_ip=event.destination_ip,
             prediction=prediction_result.predicted_class,
+            standard_class=prediction_result.standard_class,
             is_attack=prediction_result.is_attack,
             confidence=prediction_result.confidence,
             probabilities=prediction_result.probabilities,
-            severity=severity,
+            severity=decision.severity if prediction_result.is_attack else SeverityLevel.LOW,
             action_taken=action_taken,
             alert_id=alert_id,
             blocked_id=blocked_id,
+            command_id=command_id,
+            agent_id=agent_id,
+            reason=prediction_result.reason,
+            model_version=prediction_result.model_version,
             message=msg
         )
 
     async def analyze_batch(
         self,
         session: AsyncSession,
-        events: List[NetworkTrafficInput],
-        auto_prevent: Optional[bool] = None
+        events: List[Union[NetworkTrafficInput, Dict[str, Any], str]],
+        auto_prevent: Optional[bool] = None,
+        agent_id: Optional[int] = None
     ) -> BatchDetectionResponse:
         """Processes a batch of traffic logs sequentially."""
         results: List[DetectionResponse] = []
@@ -161,7 +191,12 @@ class DetectionService:
         }
 
         for event in events:
-            res = await self.analyze_event(session, event, auto_prevent=auto_prevent)
+            res = await self.analyze_event(
+                session=session,
+                traffic=event,
+                auto_prevent=auto_prevent,
+                agent_id=agent_id
+            )
             results.append(res)
             if res.is_attack:
                 attacks_detected += 1

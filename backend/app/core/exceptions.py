@@ -38,6 +38,12 @@ class EntityNotFoundError(AI_NIDPSException):
         super().__init__(message=message, status_code=status.HTTP_404_NOT_FOUND)
 
 
+class AuthenticationError(AI_NIDPSException):
+    """Raised when authentication credentials are invalid or missing."""
+    def __init__(self, message: str = "Authentication failed."):
+        super().__init__(message=message, status_code=status.HTTP_401_UNAUTHORIZED)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Registers global exception handlers to format uniform JSON error responses."""
     @app.exception_handler(AI_NIDPSException)

@@ -1,168 +1,288 @@
-"""Inference execution engine for network intrusion prediction.
+"""Inference and Detection Engine for AI-NIDPS.
+
+Defines the pluggable BaseDetectionEngine interface, the transparent RuleBasedDetector
+(fallback for development/testing), and the MLModelDetector for future trained models.
 """
 
-from typing import Dict, List, Optional
-from dataclasses import dataclass
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Any, Union
 import numpy as np
 from app.core.logging import logger
+from app.core.normalizer import NormalizedEvent, LogNormalizer
+from app.ml.feature_extractor import NetworkFeatureExtractor
 from app.ml.model_loader import ModelLoader, ml_model_loader
-from app.ml.preprocessor import TrafficPreprocessor
-from app.schemas.common import AttackType
+from app.schemas.common import AttackType, DetectionClass, SeverityLevel
 from app.schemas.network_log import NetworkTrafficInput
 
 
 @dataclass
 class PredictionResult:
-    """Structured output from model inference."""
+    """Standardized detection result returned by the Detection Engine."""
     predicted_class: AttackType
+    standard_class: DetectionClass
     confidence: float
-    is_attack: bool
-    probabilities: Dict[str, float]
+    severity: SeverityLevel
+    reason: str
+    source_ip: str
     model_version: str
-    is_fallback: bool
+    is_attack: bool
+    probabilities: Dict[str, float] = field(default_factory=dict)
+    is_fallback: bool = False
 
 
-class MLPredictor:
-    """Orchestrates feature extraction and ML model prediction."""
+class BaseDetectionEngine(ABC):
+    """Abstract interface for all intrusion detection engines."""
 
-    def __init__(self, loader: Optional[ModelLoader] = None):
-        self.loader = loader or ml_model_loader
-        self.preprocessor = TrafficPreprocessor(scaler=self.loader.get_scaler())
+    @abstractmethod
+    def predict(
+        self,
+        feature_vector: np.ndarray,
+        feature_dict: Dict[str, Any],
+        event: NormalizedEvent
+    ) -> PredictionResult:
+        """Evaluates extracted features and returns a standardized PredictionResult."""
+        pass
 
-    def predict(self, traffic: NetworkTrafficInput) -> PredictionResult:
-        """Runs prediction on a single network traffic record."""
-        features_vector, metadata = self.preprocessor.extract_features(traffic)
-        model = self.loader.get_model()
+    @abstractmethod
+    def get_metadata(self) -> Dict[str, Any]:
+        """Returns model metadata (name, version, supported classes)."""
+        pass
 
-        if model is not None:
-            return self._predict_with_model(features_vector, metadata)
-        else:
-            return self._predict_with_heuristic_fallback(traffic, metadata)
 
-    def predict_batch(self, events: List[NetworkTrafficInput]) -> List[PredictionResult]:
-        """Runs prediction on a batch of network traffic records."""
-        return [self.predict(event) for event in events]
+class RuleBasedDetector(BaseDetectionEngine):
+    """Transparent rule-based fallback detector for development and testing.
+    
+    Explicitly evaluates flow indicators without claiming to be a neural network/ML model.
+    Activated when no trained model artifact is found on disk.
+    """
 
-    def _predict_with_model(self, features: np.ndarray, metadata: Dict) -> PredictionResult:
-        """Invokes trained scikit-learn/compatible model for prediction."""
-        model = self.loader.get_model()
-        features_2d = np.array([features])
+    def __init__(self, version: str = "1.0.0-rule-fallback"):
+        self.version = version
 
+    def get_metadata(self) -> Dict[str, Any]:
+        return {
+            "name": "RuleBasedDetector",
+            "version": self.version,
+            "is_fallback": True,
+            "classes": ["NORMAL", "SCAN", "DOS"],
+            "description": "Deterministic rule-based heuristics fallback for dev/test."
+        }
+
+    def predict(
+        self,
+        feature_vector: np.ndarray,
+        feature_dict: Dict[str, Any],
+        event: NormalizedEvent
+    ) -> PredictionResult:
+        scan_feat = feature_dict.get("scan_features", {})
+        dos_feat = feature_dict.get("dos_features", {})
+
+        scan_score = scan_feat.get("scan_heuristic_score", 0.0)
+        dos_score = dos_feat.get("dos_heuristic_score", 0.0)
+
+        # ----------------------------------------------------------------------
+        # 1. Evaluate DoS indicators
+        # ----------------------------------------------------------------------
+        is_syn_flood = dos_feat.get("is_syn_flood_signature", False)
+        is_volumetric = dos_feat.get("is_volumetric_spike", False)
+        pkt_rate = dos_feat.get("packet_rate", 0.0)
+
+        if is_syn_flood or is_volumetric or dos_score >= 0.70:
+            confidence = 0.94 if is_syn_flood else (0.91 if is_volumetric else round(0.75 + dos_score * 0.2, 4))
+            severity = SeverityLevel.CRITICAL if confidence > 0.90 else SeverityLevel.HIGH
+            reason = (
+                f"Denial of Service (DoS) detected: SYN flood signature={is_syn_flood}, "
+                f"packet rate={pkt_rate:.1f} pkts/s, volumetric spike={is_volumetric}"
+            )
+            return PredictionResult(
+                predicted_class=AttackType.DOS,
+                standard_class=DetectionClass.DOS,
+                confidence=confidence,
+                severity=severity,
+                reason=reason,
+                source_ip=event.source_ip,
+                model_version=self.version,
+                is_attack=True,
+                probabilities={
+                    DetectionClass.NORMAL.value: round(1.0 - confidence, 4),
+                    DetectionClass.DOS.value: confidence,
+                    DetectionClass.SCAN.value: 0.01
+                },
+                is_fallback=True
+            )
+
+        # ----------------------------------------------------------------------
+        # 2. Evaluate Network Scanning indicators
+        # ----------------------------------------------------------------------
+        is_syn_only = scan_feat.get("is_syn_only", False)
+        is_scan_port = scan_feat.get("is_scan_target_port", False)
+        is_low_pkts = scan_feat.get("is_low_packet_count", False)
+
+        if (is_syn_only and is_low_pkts) or (is_scan_port and is_syn_only) or scan_score >= 0.55:
+            confidence = 0.88 if (is_syn_only and is_scan_port) else (0.82 if is_syn_only else 0.76)
+            severity = SeverityLevel.HIGH if confidence > 0.85 else SeverityLevel.MEDIUM
+            reason = (
+                f"Network scanning reconnaissance detected: target port={event.destination_port}, "
+                f"SYN-only={is_syn_only}, packet count={event.packet_count}"
+            )
+            return PredictionResult(
+                predicted_class=AttackType.PORT_SCAN,
+                standard_class=DetectionClass.SCAN,
+                confidence=confidence,
+                severity=severity,
+                reason=reason,
+                source_ip=event.source_ip,
+                model_version=self.version,
+                is_attack=True,
+                probabilities={
+                    DetectionClass.NORMAL.value: round(1.0 - confidence, 4),
+                    DetectionClass.DOS.value: 0.02,
+                    DetectionClass.SCAN.value: confidence
+                },
+                is_fallback=True
+            )
+
+        # ----------------------------------------------------------------------
+        # 3. Default: NORMAL / BENIGN Traffic
+        # ----------------------------------------------------------------------
+        confidence = 0.95
+        return PredictionResult(
+            predicted_class=AttackType.BENIGN,
+            standard_class=DetectionClass.NORMAL,
+            confidence=confidence,
+            severity=SeverityLevel.LOW,
+            reason=f"Standard network flow from {event.source_ip}:{event.source_port} classified as NORMAL",
+            source_ip=event.source_ip,
+            model_version=self.version,
+            is_attack=False,
+            probabilities={
+                DetectionClass.NORMAL.value: confidence,
+                DetectionClass.DOS.value: 0.03,
+                DetectionClass.SCAN.value: 0.02
+            },
+            is_fallback=True
+        )
+
+
+class MLModelDetector(BaseDetectionEngine):
+    """Execution engine for trained AI / ML models (scikit-learn, joblib, etc.).
+    
+    Loaded automatically when model artifact is uploaded to app/ml/saved_models/.
+    """
+
+    def __init__(self, model: Any, scaler: Optional[Any] = None, metadata: Optional[Dict] = None):
+        self.model = model
+        self.scaler = scaler
+        self.metadata = metadata or {}
+        self.version = self.metadata.get("version", "1.0.0-trained")
+
+    def get_metadata(self) -> Dict[str, Any]:
+        return {
+            "name": type(self.model).__name__,
+            "version": self.version,
+            "is_fallback": False,
+            "classes": ["NORMAL", "SCAN", "DOS"],
+            "model_metadata": self.metadata
+        }
+
+    def predict(
+        self,
+        feature_vector: np.ndarray,
+        feature_dict: Dict[str, Any],
+        event: NormalizedEvent
+    ) -> PredictionResult:
         try:
-            # Predict class
-            raw_pred = model.predict(features_2d)[0]
-            # Predict probabilities if supported
+            vec = feature_vector
+            if self.scaler is not None:
+                try:
+                    vec = self.scaler.transform([vec])[0]
+                except Exception as sc_err:
+                    logger.warning(f"Scaler transformation failed: {sc_err}")
+
+            features_2d = np.array([vec])
+            raw_pred = self.model.predict(features_2d)[0]
+
             probabilities: Dict[str, float] = {}
             confidence = 0.85
 
-            if hasattr(model, "predict_proba"):
-                probs = model.predict_proba(features_2d)[0]
-                classes = getattr(model, "classes_", [AttackType.BENIGN.value, AttackType.DOS.value, AttackType.PORT_SCAN.value])
-                probabilities = {str(cls_name): float(prob) for cls_name, prob in zip(classes, probs)}
+            if hasattr(self.model, "predict_proba"):
+                probs = self.model.predict_proba(features_2d)[0]
+                classes = getattr(self.model, "classes_", ["NORMAL", "DOS", "SCAN"])
+                probabilities = {str(cls_name): float(p) for cls_name, p in zip(classes, probs)}
                 confidence = float(np.max(probs))
 
-            # Map raw prediction string/int to AttackType
             pred_str = str(raw_pred).upper()
             if "DOS" in pred_str or "DDOS" in pred_str:
                 attack_type = AttackType.DOS
-            elif "PORTSCAN" in pred_str or "SCAN" in pred_str:
+                standard_class = DetectionClass.DOS
+                severity = SeverityLevel.CRITICAL if confidence > 0.90 else SeverityLevel.HIGH
+                reason = f"Trained AI model identified DoS pattern with {confidence*100:.1f}% confidence."
+            elif "SCAN" in pred_str or "PORTSCAN" in pred_str:
                 attack_type = AttackType.PORT_SCAN
+                standard_class = DetectionClass.SCAN
+                severity = SeverityLevel.HIGH if confidence > 0.85 else SeverityLevel.MEDIUM
+                reason = f"Trained AI model identified Port Scanning with {confidence*100:.1f}% confidence."
             else:
                 attack_type = AttackType.BENIGN
+                standard_class = DetectionClass.NORMAL
+                severity = SeverityLevel.LOW
+                reason = f"Trained AI model verified flow as NORMAL with {confidence*100:.1f}% confidence."
 
-            is_attack = attack_type != AttackType.BENIGN
+            is_attack = (standard_class != DetectionClass.NORMAL)
 
             return PredictionResult(
                 predicted_class=attack_type,
+                standard_class=standard_class,
                 confidence=round(confidence, 4),
+                severity=severity,
+                reason=reason,
+                source_ip=event.source_ip,
+                model_version=self.version,
                 is_attack=is_attack,
                 probabilities=probabilities,
-                model_version=self.loader.model_metadata.get("version", "1.0.0-trained"),
                 is_fallback=False
             )
         except Exception as exc:
-            logger.error(f"Error during ML model inference: {exc}. Falling back to heuristic.")
-            # Fallback on unexpected runtime exception
-            return self._predict_fallback_generic()
+            logger.error(f"Error during AI model inference: {exc}. Safe fallback to rule detector.")
+            # Fail safely: use RuleBasedDetector on exception
+            return RuleBasedDetector().predict(feature_vector, feature_dict, event)
 
-    def _predict_with_heuristic_fallback(self, traffic: NetworkTrafficInput, metadata: Dict) -> PredictionResult:
-        """Heuristic decision engine for development/demonstration before model training.
 
-        Detects standard indicators of DoS and PortScan attacks.
-        """
-        packet_rate = metadata.get("packet_rate", 0.0)
-        byte_count = metadata.get("byte_count", 0)
-        packet_count = metadata.get("packet_count", 1)
-        flags = metadata.get("flags", "")
-        dst_port = metadata.get("destination_port", 80)
-        duration = metadata.get("flow_duration", 1.0)
+class MLPredictor:
+    """Coordinates log normalization, feature extraction, and detection engine execution."""
 
-        # 1. DoS Heuristics:
-        # High packet rate (> 1500 pkts/s), massive packet count in short duration, or SYN flood pattern
-        is_syn_flood = "SYN" in flags and "ACK" not in flags and packet_count > 50
-        is_volumetric_dos = packet_rate > 1000 or (packet_count > 2000 and duration < 2.0)
+    def __init__(self, loader: Optional[ModelLoader] = None):
+        self.loader = loader or ml_model_loader
+        self.rule_detector = RuleBasedDetector()
+        self._ml_detector: Optional[MLModelDetector] = None
 
-        if is_syn_flood or is_volumetric_dos:
-            confidence = 0.94 if is_syn_flood else 0.91
-            return PredictionResult(
-                predicted_class=AttackType.DOS,
-                confidence=confidence,
-                is_attack=True,
-                probabilities={
-                    AttackType.BENIGN.value: round(1.0 - confidence, 4),
-                    AttackType.DOS.value: confidence,
-                    AttackType.PORT_SCAN.value: 0.02
-                },
-                model_version="1.0.0-heuristic",
-                is_fallback=True
-            )
+    def _get_active_engine(self) -> BaseDetectionEngine:
+        model = self.loader.get_model()
+        if model is not None:
+            if self._ml_detector is None or self._ml_detector.model is not model:
+                self._ml_detector = MLModelDetector(
+                    model=model,
+                    scaler=self.loader.get_scaler(),
+                    metadata=self.loader.get_status()
+                )
+            return self._ml_detector
+        return self.rule_detector
 
-        # 2. PortScan Heuristics:
-        # Scanning common sensitive ports with low packet counts (< 3 packets) and SYN-only flag
-        is_scan_flag = "SYN" in flags and "ACK" not in flags and packet_count <= 4
-        # Common scan ports or unusual ephemeral scanning
-        unusual_port_scan = packet_count <= 2 and byte_count < 150 and (traffic.packet_rate > 10 or dst_port in [22, 23, 135, 139, 445, 1433, 3306, 3389, 8080])
+    def predict(self, raw_input: Union[NormalizedEvent, NetworkTrafficInput, Dict[str, Any], str]) -> PredictionResult:
+        """Processes any supported input into NormalizedEvent, extracts features, and runs inference."""
+        # 1. Normalize
+        if isinstance(raw_input, NormalizedEvent):
+            event = raw_input
+        else:
+            event = LogNormalizer.normalize(raw_input)
 
-        if is_scan_flag or unusual_port_scan:
-            confidence = 0.88 if is_scan_flag else 0.82
-            return PredictionResult(
-                predicted_class=AttackType.PORT_SCAN,
-                confidence=confidence,
-                is_attack=True,
-                probabilities={
-                    AttackType.BENIGN.value: round(1.0 - confidence, 4),
-                    AttackType.DOS.value: 0.04,
-                    AttackType.PORT_SCAN.value: confidence
-                },
-                model_version="1.0.0-heuristic",
-                is_fallback=True
-            )
+        # 2. Extract domain features
+        feature_vector, feature_dict = NetworkFeatureExtractor.extract(event)
 
-        # 3. Default: BENIGN Traffic
-        confidence = 0.96
-        return PredictionResult(
-            predicted_class=AttackType.BENIGN,
-            confidence=confidence,
-            is_attack=False,
-            probabilities={
-                AttackType.BENIGN.value: confidence,
-                AttackType.DOS.value: 0.02,
-                AttackType.PORT_SCAN.value: 0.02
-            },
-            model_version="1.0.0-heuristic",
-            is_fallback=True
-        )
+        # 3. Predict with active engine
+        engine = self._get_active_engine()
+        return engine.predict(feature_vector, feature_dict, event)
 
-    def _predict_fallback_generic(self) -> PredictionResult:
-        return PredictionResult(
-            predicted_class=AttackType.BENIGN,
-            confidence=0.90,
-            is_attack=False,
-            probabilities={
-                AttackType.BENIGN.value: 0.90,
-                AttackType.DOS.value: 0.05,
-                AttackType.PORT_SCAN.value: 0.05
-            },
-            model_version="1.0.0-heuristic",
-            is_fallback=True
-        )
+    def predict_batch(self, events: List[Any]) -> List[PredictionResult]:
+        return [self.predict(e) for e in events]

@@ -2,7 +2,7 @@
 """
 
 from typing import Optional
-from sqlalchemy import String, Integer, Float, Boolean, JSON, Index
+from sqlalchemy import String, Integer, Float, Boolean, JSON, Index, Text, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin
 
@@ -11,6 +11,14 @@ class NetworkLog(Base, TimestampMixin):
     __tablename__ = "network_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+
+    # Optional Reporting Agent ID
+    agent_id: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        ForeignKey("agents.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
+    )
 
     # Traffic Flow Identifiers
     source_ip: Mapped[str] = mapped_column(String(45), nullable=False, index=True)
@@ -25,6 +33,9 @@ class NetworkLog(Base, TimestampMixin):
     byte_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tcp_flags: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
+    # Raw log string (syslog, UFW, or packet summary)
+    raw_log: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
     # Raw / Extracted features dictionary for auditability
     raw_features: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
@@ -35,6 +46,7 @@ class NetworkLog(Base, TimestampMixin):
 
     # Relationships
     alert: Mapped[Optional["Alert"]] = relationship("Alert", back_populates="network_log", uselist=False)
+    agent: Mapped[Optional["Agent"]] = relationship("Agent", back_populates="network_logs")
 
     __table_args__ = (
         Index("idx_netlog_src_created", "source_ip", "created_at"),

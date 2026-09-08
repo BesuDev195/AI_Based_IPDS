@@ -1,100 +1,42 @@
-"""Intrusion Prevention Service and Firewall Adapters.
+"""Intrusion Prevention Service and Agent Command Dispatcher.
 
-Implements a pluggable adapter pattern allowing safe simulation during development
-and production firewall integration (e.g. iptables, nftables) when configured.
+Responsible for generating Linux iptables commands and managing the lifecycle
+of PreventionCommand records dispatched to Target Server IPDS Agents.
+
+NOTE: Per architecture specification, the backend DOES NOT execute iptables
+directly. All firewall commands are queued for execution by the IPDS Agent.
 """
 
-from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Tuple
-from sqlalchemy import select, func, update
+from sqlalchemy import select, func, update, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.exceptions import EntityNotFoundError
 from app.core.logging import logger
 from app.models.blocked_ip import BlockedIP
-from app.schemas.common import AttackType, FirewallBackend
+from app.models.prevention_command import PreventionCommand
+from app.schemas.common import AttackType, CommandStatus, CommandAction, FirewallBackend
 from app.schemas.prevention import FirewallRuleSchema
 
 
-class BaseFirewallAdapter(ABC):
-    """Abstract interface for network prevention and firewall adapters."""
+class CommandRuleGenerator:
+    """Generates standard Linux iptables / nftables command strings."""
 
-    @abstractmethod
-    def generate_drop_rule(self, ip_address: str) -> str:
-        """Returns the specific firewall rule/command to drop traffic from an IP."""
-        pass
+    @staticmethod
+    def generate_drop_rule(ip_address: str, comment: str = "AI-IPDS-BLOCK") -> str:
+        return f"iptables -I INPUT -s {ip_address} -j DROP -m comment --comment '{comment}'"
 
-    @abstractmethod
-    def generate_unblock_rule(self, ip_address: str) -> str:
-        """Returns the specific firewall rule/command to remove the block."""
-        pass
-
-    @abstractmethod
-    async def apply_block(self, ip_address: str) -> bool:
-        """Applies the block in the underlying network stack."""
-        pass
-
-    @abstractmethod
-    async def apply_unblock(self, ip_address: str) -> bool:
-        """Removes the block in the underlying network stack."""
-        pass
-
-
-class SimulationFirewallAdapter(BaseFirewallAdapter):
-    """Safe simulation adapter: generates valid firewall commands and logs them
-
-    without mutating host OS network tables. Ideal for development & academic grading.
-    """
-
-    def generate_drop_rule(self, ip_address: str) -> str:
-        return f"iptables -I INPUT -s {ip_address} -j DROP -m comment --comment 'AI-NIDPS-AUTO-BLOCK'"
-
-    def generate_unblock_rule(self, ip_address: str) -> str:
+    @staticmethod
+    def generate_unblock_rule(ip_address: str) -> str:
         return f"iptables -D INPUT -s {ip_address} -j DROP"
-
-    async def apply_block(self, ip_address: str) -> bool:
-        command = self.generate_drop_rule(ip_address)
-        logger.info(f"[SIMULATION] Generated firewall block command: {command}")
-        return True
-
-    async def apply_unblock(self, ip_address: str) -> bool:
-        command = self.generate_unblock_rule(ip_address)
-        logger.info(f"[SIMULATION] Generated firewall unblock command: {command}")
-        return True
-
-
-class LinuxIptablesAdapter(BaseFirewallAdapter):
-    """Linux iptables adapter for active deployment environments."""
-
-    def generate_drop_rule(self, ip_address: str) -> str:
-        return f"iptables -I INPUT -s {ip_address} -j DROP -m comment --comment 'AI-NIDPS-BLOCK'"
-
-    def generate_unblock_rule(self, ip_address: str) -> str:
-        return f"iptables -D INPUT -s {ip_address} -j DROP"
-
-    async def apply_block(self, ip_address: str) -> bool:
-        cmd = self.generate_drop_rule(ip_address)
-        logger.warning(f"Active iptables backend selected. Ready to execute: '{cmd}'")
-        # In production environments with sudo privileges, subprocess.run can be invoked.
-        return True
-
-    async def apply_unblock(self, ip_address: str) -> bool:
-        cmd = self.generate_unblock_rule(ip_address)
-        logger.info(f"Removing iptables rule: '{cmd}'")
-        return True
 
 
 class PreventionService:
-    """Service managing IP blocking lifecycle, persistence, and rule enforcement."""
+    """Manages BlockedIP tracking records and dispatches PreventionCommands to agents."""
 
-    def __init__(self, adapter: Optional[BaseFirewallAdapter] = None):
-        if adapter:
-            self.adapter = adapter
-        elif settings.FIREWALL_BACKEND == "iptables":
-            self.adapter = LinuxIptablesAdapter()
-        else:
-            self.adapter = SimulationFirewallAdapter()
+    def __init__(self, rule_generator: Optional[CommandRuleGenerator] = None):
+        self.generator = rule_generator or CommandRuleGenerator()
 
     async def block_ip(
         self,
@@ -103,26 +45,23 @@ class PreventionService:
         reason: str,
         attack_type: Optional[AttackType] = None,
         duration_minutes: Optional[int] = None,
-        auto_blocked: bool = True
-    ) -> Tuple[BlockedIP, bool]:
-        """Blocks an IP address.
-
-        Returns:
-            Tuple[BlockedIP record, bool created_new]
-        """
+        auto_blocked: bool = False,
+        agent_id: Optional[int] = None,
+        alert_id: Optional[int] = None
+    ) -> Tuple[BlockedIP, PreventionCommand]:
+        """Creates or reactivates a BlockedIP entry and queues a PENDING PreventionCommand."""
         now = datetime.now(timezone.utc)
         duration = duration_minutes if duration_minutes is not None else settings.DEFAULT_BLOCK_DURATION_MINUTES
         expires_at = now + timedelta(minutes=duration) if duration > 0 else None
 
-        # Check if already present in database
+        rule_cmd = self.generator.generate_drop_rule(ip_address)
+
+        # 1. Update or create BlockedIP tracking record
         stmt = select(BlockedIP).where(BlockedIP.ip_address == ip_address)
         result = await session.execute(stmt)
         existing: Optional[BlockedIP] = result.scalars().first()
 
-        rule_cmd = self.adapter.generate_drop_rule(ip_address)
-
         if existing:
-            # Reactivate and refresh expiry if it was inactive or expired
             existing.is_active = True
             existing.reason = reason
             existing.attack_type = attack_type.value if attack_type else existing.attack_type
@@ -130,39 +69,50 @@ class PreventionService:
             existing.generated_rule = rule_cmd
             existing.unblocked_at = None
             existing.unblock_reason = None
-            await self.adapter.apply_block(ip_address)
-            await session.commit()
-            await session.refresh(existing)
-            logger.info(f"Re-activated block for IP {ip_address} (Reason: {reason})")
-            return existing, False
+            blocked_record = existing
+        else:
+            blocked_record = BlockedIP(
+                ip_address=ip_address,
+                reason=reason,
+                attack_type=attack_type.value if attack_type else None,
+                firewall_backend=settings.FIREWALL_BACKEND,
+                generated_rule=rule_cmd,
+                auto_blocked=auto_blocked,
+                is_active=True,
+                blocked_at=now,
+                expires_at=expires_at
+            )
+            session.add(blocked_record)
 
-        # Create new blocked IP record
-        new_block = BlockedIP(
-            ip_address=ip_address,
-            reason=reason,
-            attack_type=attack_type.value if attack_type else None,
-            firewall_backend=settings.FIREWALL_BACKEND,
-            generated_rule=rule_cmd,
-            auto_blocked=auto_blocked,
-            is_active=True,
-            blocked_at=now,
+        # 2. Queue PreventionCommand for the IPDS Agent
+        command = PreventionCommand(
+            agent_id=agent_id,
+            target_ip=ip_address,
+            action=CommandAction.BLOCK.value,
+            rule_command=rule_cmd,
+            status=CommandStatus.PENDING.value,
+            alert_id=alert_id,
             expires_at=expires_at
         )
-
-        session.add(new_block)
-        await self.adapter.apply_block(ip_address)
+        session.add(command)
         await session.commit()
-        await session.refresh(new_block)
-        logger.warning(f"BLOCKED IP {ip_address} | Reason: {reason} | Expiry: {expires_at}")
-        return new_block, True
+        await session.refresh(blocked_record)
+        await session.refresh(command)
+
+        logger.info(
+            f"Queued PENDING block command #{command.id} for IP {ip_address} "
+            f"(Agent: {agent_id or 'all'}, Expiry: {expires_at})"
+        )
+        return blocked_record, command
 
     async def unblock_ip(
         self,
         session: AsyncSession,
         ip_address: str,
-        reason: str = "Administrative unblock"
+        reason: str = "Administrative unblock",
+        agent_id: Optional[int] = None
     ) -> BlockedIP:
-        """Unblocks a currently blocked IP address."""
+        """Unblocks a currently blocked IP and queues an UNBLOCK PreventionCommand."""
         stmt = select(BlockedIP).where(BlockedIP.ip_address == ip_address)
         result = await session.execute(stmt)
         record: Optional[BlockedIP] = result.scalars().first()
@@ -175,14 +125,81 @@ class PreventionService:
         record.unblocked_at = now
         record.unblock_reason = reason
 
-        await self.adapter.apply_unblock(ip_address)
+        rule_cmd = self.generator.generate_unblock_rule(ip_address)
+
+        # Queue UNBLOCK command for agent
+        unblock_cmd = PreventionCommand(
+            agent_id=agent_id,
+            target_ip=ip_address,
+            action=CommandAction.UNBLOCK.value,
+            rule_command=rule_cmd,
+            status=CommandStatus.PENDING.value
+        )
+        session.add(unblock_cmd)
         await session.commit()
         await session.refresh(record)
-        logger.info(f"UNBLOCKED IP {ip_address} | Reason: {reason}")
+
+        logger.info(f"Queued UNBLOCK command #{unblock_cmd.id} for IP {ip_address}")
         return record
 
+    async def get_pending_commands_for_agent(
+        self,
+        session: AsyncSession,
+        agent_id: Optional[int] = None,
+        auto_mark_sent: bool = True
+    ) -> List[PreventionCommand]:
+        """Fetches all PENDING commands targeted at this agent or broadcast to all agents.
+        
+        Optionally marks them as SENT upon delivery to the agent.
+        """
+        now = datetime.now(timezone.utc)
+        query = select(PreventionCommand).where(
+            PreventionCommand.status == CommandStatus.PENDING.value,
+            or_(
+                PreventionCommand.agent_id == agent_id,
+                PreventionCommand.agent_id.is_(None)
+            )
+        ).order_by(PreventionCommand.created_at.asc())
+
+        result = await session.execute(query)
+        commands = list(result.scalars().all())
+
+        if auto_mark_sent and commands:
+            for cmd in commands:
+                cmd.status = CommandStatus.SENT.value
+                cmd.sent_at = now
+            await session.commit()
+
+        return commands
+
+    async def report_command_status(
+        self,
+        session: AsyncSession,
+        command_id: int,
+        status: CommandStatus,
+        error_message: Optional[str] = None
+    ) -> PreventionCommand:
+        """Records agent execution report (EXECUTED or FAILED)."""
+        stmt = select(PreventionCommand).where(PreventionCommand.id == command_id)
+        result = await session.execute(stmt)
+        cmd: Optional[PreventionCommand] = result.scalars().first()
+
+        if not cmd:
+            raise EntityNotFoundError(f"Prevention command #{command_id} not found.")
+
+        now = datetime.now(timezone.utc)
+        cmd.status = status.value
+        cmd.executed_at = now
+        if error_message:
+            cmd.error_message = error_message
+
+        await session.commit()
+        await session.refresh(cmd)
+        logger.info(f"Command #{cmd.id} status updated to {status.value}")
+        return cmd
+
     async def is_ip_blocked(self, session: AsyncSession, ip_address: str) -> bool:
-        """Checks if an IP is currently blocked and within its validity period."""
+        """Checks if an IP is currently marked as blocked and not expired."""
         now = datetime.now(timezone.utc)
         stmt = select(BlockedIP).where(
             BlockedIP.ip_address == ip_address,
@@ -194,7 +211,6 @@ class PreventionService:
         if not record:
             return False
 
-        # Check expiration if not permanent
         if record.expires_at and record.expires_at < now:
             record.is_active = False
             await session.commit()
@@ -203,40 +219,49 @@ class PreventionService:
         return True
 
     async def get_active_blocks(self, session: AsyncSession) -> List[BlockedIP]:
-        """Returns all currently active blocked IP addresses."""
-        stmt = (
-            select(BlockedIP)
-            .where(BlockedIP.is_active.is_(True))
-            .order_by(BlockedIP.blocked_at.desc())
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
+        stmt = select(BlockedIP).where(BlockedIP.is_active.is_(True)).order_by(BlockedIP.blocked_at.desc())
+        return list((await session.execute(stmt)).scalars().all())
 
     async def get_all_blocks(
         self, session: AsyncSession, page: int = 1, page_size: int = 20
     ) -> Tuple[List[BlockedIP], int]:
-        """Returns paginated list of blocked IP records."""
-        count_stmt = select(func.count(BlockedIP.id))
-        total = (await session.execute(count_stmt)).scalar() or 0
-
+        total = (await session.execute(select(func.count(BlockedIP.id)))).scalar() or 0
         offset = (page - 1) * page_size
-        stmt = (
-            select(BlockedIP)
-            .order_by(BlockedIP.blocked_at.desc())
-            .offset(offset)
-            .limit(page_size)
+        stmt = select(BlockedIP).order_by(BlockedIP.blocked_at.desc()).offset(offset).limit(page_size)
+        return list((await session.execute(stmt)).scalars().all()), total
+
+    async def list_commands(
+        self,
+        session: AsyncSession,
+        status: Optional[str] = None,
+        agent_id: Optional[int] = None,
+        page: int = 1,
+        page_size: int = 20
+    ) -> Tuple[List[PreventionCommand], int]:
+        """Lists prevention commands with optional status filter for the dashboard."""
+        query = select(PreventionCommand)
+        count_query = select(func.count(PreventionCommand.id))
+
+        if status:
+            query = query.where(PreventionCommand.status == status)
+            count_query = count_query.where(PreventionCommand.status == status)
+        if agent_id:
+            query = query.where(PreventionCommand.agent_id == agent_id)
+            count_query = count_query.where(PreventionCommand.agent_id == agent_id)
+
+        total = (await session.execute(count_query)).scalar() or 0
+        offset = (page - 1) * page_size
+        items = list(
+            (await session.execute(query.order_by(PreventionCommand.created_at.desc()).offset(offset).limit(page_size))).scalars().all()
         )
-        result = await session.execute(stmt)
-        return list(result.scalars().all()), total
+        return items, total
 
     def inspect_rule(self, ip_address: str) -> FirewallRuleSchema:
-        """Returns the structured firewall rule for an IP address."""
-        cmd = self.adapter.generate_drop_rule(ip_address)
-        backend_val = FirewallBackend(settings.FIREWALL_BACKEND)
+        cmd = self.generator.generate_drop_rule(ip_address)
         return FirewallRuleSchema(
             ip_address=ip_address,
             action="DROP",
-            backend=backend_val,
+            backend=FirewallBackend.IPTABLES,
             rule_command=cmd
         )
 
@@ -245,7 +270,6 @@ _prevention_service_instance: Optional[PreventionService] = None
 
 
 def get_prevention_service() -> PreventionService:
-    """Dependency provider for PreventionService singleton."""
     global _prevention_service_instance
     if _prevention_service_instance is None:
         _prevention_service_instance = PreventionService()

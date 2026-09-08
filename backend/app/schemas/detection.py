@@ -4,7 +4,10 @@
 from datetime import datetime, timezone
 from typing import List, Dict, Optional
 from pydantic import BaseModel, Field
-from app.schemas.common import AttackType, ActionTaken, SeverityLevel
+from datetime import datetime, timezone
+from typing import List, Dict, Optional
+from pydantic import BaseModel, Field
+from app.schemas.common import AttackType, DetectionClass, ActionTaken, SeverityLevel
 from app.schemas.network_log import NetworkTrafficInput
 
 
@@ -23,6 +26,7 @@ class DetectionResponse(BaseModel):
     source_ip: str
     destination_ip: str
     prediction: AttackType
+    standard_class: Optional[DetectionClass] = None
     is_attack: bool
     confidence: float
     probabilities: Dict[str, float] = Field(default_factory=dict)
@@ -30,6 +34,10 @@ class DetectionResponse(BaseModel):
     action_taken: ActionTaken
     alert_id: Optional[int] = None
     blocked_id: Optional[int] = None
+    command_id: Optional[int] = None
+    agent_id: Optional[int] = None
+    reason: Optional[str] = None
+    model_version: Optional[str] = None
     message: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
