@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.exceptions import EntityNotFoundError
 from app.core.logging import logger
+from app.core.security import validate_ip_address
 from app.models.blocked_ip import BlockedIP
 from app.models.prevention_command import PreventionCommand
 from app.schemas.common import AttackType, CommandStatus, CommandAction, FirewallBackend
@@ -25,7 +26,8 @@ class CommandRuleGenerator:
 
     @staticmethod
     def generate_drop_rule(ip_address: str, comment: str = "AI-IPDS-BLOCK") -> str:
-        return f"iptables -I INPUT -s {ip_address} -j DROP -m comment --comment '{comment}'"
+        safe_comment = comment.replace("'", "").replace("\n", "").replace(";", "")
+        return f"iptables -I INPUT -s {ip_address} -j DROP -m comment --comment '{safe_comment}'"
 
     @staticmethod
     def generate_unblock_rule(ip_address: str) -> str:
@@ -50,14 +52,18 @@ class PreventionService:
         alert_id: Optional[int] = None
     ) -> Tuple[BlockedIP, PreventionCommand]:
         """Creates or reactivates a BlockedIP entry and queues a PENDING PreventionCommand."""
+        cleaned_ip = ip_address.strip()
+        if not validate_ip_address(cleaned_ip):
+            raise ValueError(f"Invalid IP address format: '{ip_address}'")
+
         now = datetime.now(timezone.utc)
         duration = duration_minutes if duration_minutes is not None else settings.DEFAULT_BLOCK_DURATION_MINUTES
         expires_at = now + timedelta(minutes=duration) if duration > 0 else None
 
-        rule_cmd = self.generator.generate_drop_rule(ip_address)
+        rule_cmd = self.generator.generate_drop_rule(cleaned_ip)
 
         # 1. Update or create BlockedIP tracking record
-        stmt = select(BlockedIP).where(BlockedIP.ip_address == ip_address)
+        stmt = select(BlockedIP).where(BlockedIP.ip_address == cleaned_ip)
         result = await session.execute(stmt)
         existing: Optional[BlockedIP] = result.scalars().first()
 
@@ -72,7 +78,7 @@ class PreventionService:
             blocked_record = existing
         else:
             blocked_record = BlockedIP(
-                ip_address=ip_address,
+                ip_address=cleaned_ip,
                 reason=reason,
                 attack_type=attack_type.value if attack_type else None,
                 firewall_backend=settings.FIREWALL_BACKEND,
@@ -87,7 +93,7 @@ class PreventionService:
         # 2. Queue PreventionCommand for the IPDS Agent
         command = PreventionCommand(
             agent_id=agent_id,
-            target_ip=ip_address,
+            target_ip=cleaned_ip,
             action=CommandAction.BLOCK.value,
             rule_command=rule_cmd,
             status=CommandStatus.PENDING.value,
@@ -113,24 +119,28 @@ class PreventionService:
         agent_id: Optional[int] = None
     ) -> BlockedIP:
         """Unblocks a currently blocked IP and queues an UNBLOCK PreventionCommand."""
-        stmt = select(BlockedIP).where(BlockedIP.ip_address == ip_address)
+        cleaned_ip = ip_address.strip()
+        if not validate_ip_address(cleaned_ip):
+            raise ValueError(f"Invalid IP address format: '{ip_address}'")
+
+        stmt = select(BlockedIP).where(BlockedIP.ip_address == cleaned_ip)
         result = await session.execute(stmt)
         record: Optional[BlockedIP] = result.scalars().first()
 
         if not record:
-            raise EntityNotFoundError(f"IP address '{ip_address}' is not in the blocked list.")
+            raise EntityNotFoundError(f"IP address '{cleaned_ip}' is not in the blocked list.")
 
         now = datetime.now(timezone.utc)
         record.is_active = False
         record.unblocked_at = now
         record.unblock_reason = reason
 
-        rule_cmd = self.generator.generate_unblock_rule(ip_address)
+        rule_cmd = self.generator.generate_unblock_rule(cleaned_ip)
 
         # Queue UNBLOCK command for agent
         unblock_cmd = PreventionCommand(
             agent_id=agent_id,
-            target_ip=ip_address,
+            target_ip=cleaned_ip,
             action=CommandAction.UNBLOCK.value,
             rule_command=rule_cmd,
             status=CommandStatus.PENDING.value
@@ -257,9 +267,12 @@ class PreventionService:
         return items, total
 
     def inspect_rule(self, ip_address: str) -> FirewallRuleSchema:
-        cmd = self.generator.generate_drop_rule(ip_address)
+        cleaned_ip = ip_address.strip()
+        if not validate_ip_address(cleaned_ip):
+            raise ValueError(f"Invalid IP address format: '{ip_address}'")
+        cmd = self.generator.generate_drop_rule(cleaned_ip)
         return FirewallRuleSchema(
-            ip_address=ip_address,
+            ip_address=cleaned_ip,
             action="DROP",
             backend=FirewallBackend.IPTABLES,
             rule_command=cmd

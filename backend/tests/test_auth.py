@@ -108,3 +108,38 @@ async def test_oauth2_form_login(client: AsyncClient, sysadmin_user: User):
     data = response.json()
     assert "access_token" in data
     assert data["token_type"] == "bearer"
+
+
+@pytest.mark.asyncio
+async def test_login_sql_wildcard_and_sqli_rejected(client: AsyncClient, sysadmin_user: User):
+    """Tests that SQL wildcards (%, _) and SQL injection strings cannot match user accounts."""
+    malicious_inputs = [
+        "%",
+        "sys%",
+        "admin%",
+        "_",
+        "_ysadmin",
+        "' OR '1'='1",
+        "admin'--",
+        "sysadmin' /*",
+    ]
+    for bad_input in malicious_inputs:
+        payload = {
+            "username_or_email": bad_input,
+            "password": "Admin@NIDPS2026!"
+        }
+        response = await client.post("/api/v1/auth/login", json=payload)
+        assert response.status_code == 401, f"Expected 401 for malicious input: {bad_input}"
+
+
+@pytest.mark.asyncio
+async def test_login_case_insensitivity_preserved(client: AsyncClient, sysadmin_user: User):
+    """Tests that exact case-insensitive login still succeeds for valid uppercase/mixed-case input."""
+    payload = {
+        "username_or_email": "SYSADMIN",
+        "password": "Admin@NIDPS2026!"
+    }
+    response = await client.post("/api/v1/auth/login", json=payload)
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+

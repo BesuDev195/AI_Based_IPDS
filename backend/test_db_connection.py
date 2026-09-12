@@ -6,6 +6,7 @@ and verifies table creation and Supabase SDK integration.
 
 import sys
 import asyncio
+import pytest
 from sqlalchemy import text
 from app.config import settings
 from app.core.logging import logger
@@ -13,6 +14,7 @@ from app.db.session import engine, init_db
 from app.db.supabase import get_supabase_client
 
 
+@pytest.mark.asyncio
 async def test_database():
     print("=" * 60)
     print("AI-NIDPS Database Connection Test")
@@ -58,11 +60,13 @@ async def test_database():
     try:
         await init_db()
         async with engine.connect() as conn:
-            tables_result = await conn.execute(text(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';"
-                if not raw_url.startswith("sqlite") else
-                "SELECT name FROM sqlite_master WHERE type='table';"
-            ))
+            # Use parameterized queries to prevent any SQL injection risk
+            if not raw_url.startswith("sqlite"):
+                stmt = text("SELECT table_name FROM information_schema.tables WHERE table_schema = :schema;")
+                tables_result = await conn.execute(stmt, {"schema": "public"})
+            else:
+                stmt = text("SELECT name FROM sqlite_master WHERE type = :tbl_type;")
+                tables_result = await conn.execute(stmt, {"tbl_type": "table"})
             tables = [row[0] for row in tables_result.fetchall()]
             print(f"    [+] Tables verified in database: {', '.join(tables)}")
     except Exception as exc:

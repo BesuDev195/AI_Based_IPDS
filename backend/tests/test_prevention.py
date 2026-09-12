@@ -64,3 +64,21 @@ async def test_unblock_nonexistent_ip_returns_404(auth_client: AsyncClient):
         json={"ip_address": "192.0.2.1", "reason": "Not in list"}
     )
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_block_ip_injection_payload_rejected(auth_client: AsyncClient):
+    """Verifies that SQL/command injection payloads in IP address are rejected."""
+    bad_ips = [
+        "198.51.100.1; DROP TABLE users; --",
+        "10.0.0.1 && cat /etc/passwd",
+        "10.0.0.1' OR '1'='1",
+        "invalid-ip-string",
+    ]
+    for bad_ip in bad_ips:
+        resp = await auth_client.post(
+            "/api/v1/prevention/block",
+            json={"ip_address": bad_ip, "reason": "Attack"}
+        )
+        assert resp.status_code == 422
+

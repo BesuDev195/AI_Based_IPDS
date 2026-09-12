@@ -2,7 +2,7 @@
 """
 
 from typing import Optional
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.logging import logger
@@ -22,13 +22,16 @@ class AuthService:
     ) -> Optional[User]:
         """Authenticates a user by either username or email.
 
+        Uses parameterized exact-equality checks to eliminate SQL injection and wildcard
+        injection (% and _) vulnerabilities.
+
         Returns User if valid and active, else None.
         """
         cleaned_identifier = username_or_email.strip().lower()
         stmt = select(User).where(
             or_(
-                User.username.ilike(cleaned_identifier),
-                User.email.ilike(cleaned_identifier)
+                func.lower(User.username) == cleaned_identifier,
+                func.lower(User.email) == cleaned_identifier
             )
         )
         result = await session.execute(stmt)
@@ -57,13 +60,13 @@ class AuthService:
         return (await session.execute(stmt)).scalars().first()
 
     async def get_user_by_username(self, session: AsyncSession, username: str) -> Optional[User]:
-        """Fetches user by username."""
-        stmt = select(User).where(User.username == username.strip())
+        """Fetches user by username using parameterized case-insensitive equality."""
+        stmt = select(User).where(func.lower(User.username) == username.strip().lower())
         return (await session.execute(stmt)).scalars().first()
 
     async def get_user_by_email(self, session: AsyncSession, email: str) -> Optional[User]:
-        """Fetches user by email address."""
-        stmt = select(User).where(User.email == email.strip().lower())
+        """Fetches user by email address using parameterized case-insensitive equality."""
+        stmt = select(User).where(func.lower(User.email) == email.strip().lower())
         return (await session.execute(stmt)).scalars().first()
 
     async def create_user(self, session: AsyncSession, user_in: UserCreate) -> User:

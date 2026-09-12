@@ -18,7 +18,13 @@ connect_args = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args["check_same_thread"] = False
 elif "pooler.supabase.com" in settings.DATABASE_URL or ":6543" in settings.DATABASE_URL:
-    # Supabase Transaction Pooler (PgBouncer/Supavisor) requires disabling prepared statement caching
+    # NOTE ON SQL INJECTION & PARAMETERIZATION:
+    # Supabase Transaction Pooler (PgBouncer/Supavisor on port 6543) requires setting
+    # statement_cache_size=0 because PgBouncer multiplexes backend server connections.
+    # IMPORTANT: This disables the client-side *cache* of prepared statement handles,
+    # NOT parameterization. All queries executed through SQLAlchemy and asyncpg continue
+    # to use strict protocol-level bind parameters ($1, $2, ...), ensuring complete
+    # protection against SQL injection (SQLI).
     connect_args["statement_cache_size"] = 0
     connect_args["prepared_statement_cache_size"] = 0
 

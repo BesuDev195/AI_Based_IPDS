@@ -1,6 +1,13 @@
 """Optional Supabase Python Client integration.
 
-Provides direct access to Supabase services (Auth, Storage, Realtime) if credentials are provided.
+Provides direct access to Supabase services (Auth, Storage, Realtime, Database) if credentials are provided.
+
+Security Best Practices:
+- All database operations through SQLAlchemy utilize parameterized statements ($1, $2, ...).
+- If performing queries via the Supabase Python SDK (PostgREST), always utilize PostgREST's
+  parameterized filter builders (e.g. `client.table("t").select("*").eq("col", val)`) or
+  parameterized RPC calls (`client.rpc("func", {"param": val})`).
+- Never concatenate unvalidated user input into table names, filter strings, or SQL snippets.
 """
 
 from typing import Optional
