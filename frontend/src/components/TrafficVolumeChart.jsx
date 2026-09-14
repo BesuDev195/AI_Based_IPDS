@@ -45,7 +45,7 @@ export default function TrafficVolumeChart({ recentLogs = [] }) {
   const chartData = processLogsToTimeline();
 
   return (
-    <div className="p-5 rounded-xl bg-cyber-card/90 backdrop-blur-md border border-slate-800/80 shadow-cyber-card flex flex-col justify-between">
+    <div className="p-5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-800/80 shadow-md flex flex-col justify-between">
       <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
         <div>
           <h3 className="text-sm font-semibold text-white font-mono tracking-wide">
@@ -54,8 +54,8 @@ export default function TrafficVolumeChart({ recentLogs = [] }) {
           <p className="text-xs text-slate-400">Flow Packets & Malicious Activity</p>
         </div>
         <div className="flex items-center space-x-3 text-xs font-mono">
-          <div className="flex items-center space-x-1.5 text-cyan-400">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
+          <div className="flex items-center space-x-1.5 text-blue-400">
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-400" />
             <span>Traffic Volume</span>
           </div>
           <div className="flex items-center space-x-1.5 text-red-400">

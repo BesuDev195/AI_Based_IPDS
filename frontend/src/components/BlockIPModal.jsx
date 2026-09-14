@@ -35,7 +35,7 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-cyber-card border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-slate-900 border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-lg bg-red-950/60 border border-red-500/40 text-red-400">
@@ -134,7 +134,7 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-mono font-bold shadow-glow-red disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-mono font-bold shadow-sm disabled:opacity-50"
             >
               {isSubmitting ? 'Dispatching...' : 'Confirm Block'}
             </button>

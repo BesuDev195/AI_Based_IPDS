@@ -26,11 +26,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-cyber-dark cyber-grid-bg flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-cyber-card/90 backdrop-blur-xl border border-cyan-500/30 rounded-2xl shadow-2xl p-8 space-y-6">
+    <div className="min-h-screen bg-cyber-dark  flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-blue-500/30 rounded-2xl shadow-2xl p-8 space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-950/80 border border-cyan-500/50 text-cyan-400 shadow-glow-cyan mb-2">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-950/80 border border-blue-500/50 text-blue-400 shadow-sm mb-2">
             <ShieldAlert className="w-8 h-8 animate-pulse" />
           </div>
           <h1 className="text-2xl font-extrabold text-white font-mono tracking-wider">
@@ -63,7 +63,7 @@ export default function LoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="Enter username or email"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -80,7 +80,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -88,7 +88,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold tracking-wide shadow-glow-cyan flex items-center justify-center space-x-2 disabled:opacity-50 transition-all text-sm"
+            className="w-full py-3 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold tracking-wide shadow-sm flex items-center justify-center space-x-2 disabled:opacity-50 transition-all text-sm"
           >
             {isLoading ? (
               <>

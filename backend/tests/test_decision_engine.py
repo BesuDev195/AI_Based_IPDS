@@ -45,11 +45,11 @@ def test_normal_traffic_log_only():
 def test_alert_only_when_auto_prevent_disabled():
     engine = DecisionEngine(auto_prevent=False, alert_threshold=0.50, block_threshold=0.80)
     pred = PredictionResult(
-        predicted_class=AttackType.PORT_SCAN,
-        standard_class=DetectionClass.SCAN,
+        predicted_class=AttackType.DOS,
+        standard_class=DetectionClass.DOS,
         confidence=0.88,
         severity=SeverityLevel.HIGH,
-        reason="Scan detected",
+        reason="DoS detected",
         source_ip="203.0.113.55",
         model_version="test",
         is_attack=True

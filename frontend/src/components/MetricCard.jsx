@@ -11,16 +11,16 @@ export default function MetricCard({
 }) {
   const variantStyles = {
     cyan: {
-      border: 'border-cyan-500/20 hover:border-cyan-500/50',
-      iconBg: 'bg-cyan-950/60 text-cyan-400 border-cyan-500/40',
+      border: 'border-blue-500/20 hover:border-blue-500/50',
+      iconBg: 'bg-blue-950/60 text-blue-400 border-blue-500/40',
       valueColor: 'text-white',
-      glow: 'hover:shadow-glow-cyan',
+      glow: 'hover:shadow-sm',
     },
     red: {
       border: 'border-red-500/20 hover:border-red-500/50',
       iconBg: 'bg-red-950/60 text-red-400 border-red-500/40',
       valueColor: 'text-red-400',
-      glow: 'hover:shadow-glow-red',
+      glow: 'hover:shadow-sm',
     },
     amber: {
       border: 'border-amber-500/20 hover:border-amber-500/50',
@@ -38,7 +38,7 @@ export default function MetricCard({
       border: 'border-indigo-500/20 hover:border-indigo-500/50',
       iconBg: 'bg-indigo-950/60 text-indigo-400 border-indigo-500/40',
       valueColor: 'text-indigo-300',
-      glow: 'hover:shadow-glow-blue',
+      glow: 'hover:shadow-sm',
     },
   };
 
@@ -47,7 +47,7 @@ export default function MetricCard({
   return (
     <div 
       onClick={onClick}
-      className={`p-4 rounded-xl bg-cyber-card/90 backdrop-blur-md border ${style.border} ${style.glow} shadow-cyber-card transition-all duration-300 cursor-pointer group`}
+      className={`p-4 rounded-xl bg-slate-900/90 backdrop-blur-md border ${style.border} ${style.glow} shadow-md transition-all duration-300 cursor-pointer group`}
     >
       <div className="flex items-start justify-between">
         <div>

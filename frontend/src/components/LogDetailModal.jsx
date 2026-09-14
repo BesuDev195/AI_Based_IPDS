@@ -6,11 +6,11 @@ export default function LogDetailModal({ log, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-cyber-card border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-400">
+            <div className="p-2 rounded-lg bg-blue-950/60 border border-blue-500/40 text-blue-400">
               <Network className="w-5 h-5" />
             </div>
             <div>
@@ -45,7 +45,7 @@ export default function LogDetailModal({ log, onClose }) {
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 grid grid-cols-2 gap-4">
             <div>
               <span className="text-[11px] text-slate-500 uppercase">Source Endpoint</span>
-              <div className="text-sm font-bold text-cyan-300 mt-1">
+              <div className="text-sm font-bold text-blue-300 mt-1">
                 {log.source_ip}:{log.source_port}
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function LogDetailModal({ log, onClose }) {
             </div>
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
               <span className="text-slate-500">Duration</span>
-              <div className="text-sm font-bold text-cyan-400 mt-0.5">{log.flow_duration}s</div>
+              <div className="text-sm font-bold text-blue-400 mt-0.5">{log.flow_duration}s</div>
             </div>
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800">
               <span className="text-slate-500">Packets / Bytes</span>
@@ -82,7 +82,7 @@ export default function LogDetailModal({ log, onClose }) {
           {/* Machine Learning Inference Card */}
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-cyan-400 uppercase flex items-center space-x-1.5">
+              <span className="text-xs font-bold text-blue-400 uppercase flex items-center space-x-1.5">
                 <Cpu className="w-4 h-4" />
                 <span>ML Inference Evaluation</span>
               </span>
@@ -104,7 +104,7 @@ export default function LogDetailModal({ log, onClose }) {
               <span className="text-xs font-bold text-slate-400 uppercase mb-2 block">
                 Extracted Feature Vector
               </span>
-              <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-cyan-300 overflow-x-auto">
+              <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-blue-300 overflow-x-auto">
                 {JSON.stringify(log.raw_features, null, 2)}
               </pre>
             </div>

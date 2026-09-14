@@ -9,10 +9,9 @@ A modular, production-ready FastAPI backend designed to detect and mitigate mali
 The **AI-NIDPS** backend acts as the central security intelligence layer. It ingests network traffic and flow telemetry, extracts normalized feature vectors, executes machine learning inference to identify malicious patterns, stores structured audit logs in PostgreSQL (via Supabase), and triggers automated IP mitigation rules when high-confidence intrusions are detected.
 
 ### Version 1 Target Attack Classes
-To maintain a clean and manageable scope for this academic milestone, the ML engine classifies network traffic into three categories:
+To maintain a clean and manageable scope for this academic milestone, the ML engine classifies network traffic into two categories (Binary Classification):
 * **`BENIGN`**: Normal, authorized network operations.
 * **`DoS`**: Volumetric Denial-of-Service and SYN-flood attempts.
-* **`PortScan`**: Reconnaissance and systematic port sweeps.
 
 ### Data Flow & Prevention Pipeline
 ```text
@@ -33,7 +32,7 @@ Network Logs / Packet Flow Data
                │
        ┌───────┴───────┐
        │               │
-  [ BENIGN ]       [ ATTACK: DoS / PortScan ]
+  [ BENIGN ]       [ ATTACK: DoS ]
        │               │
        ▼               ▼
   Log Event       1. Create Security Alert in DB
@@ -109,7 +108,7 @@ backend/
 │   ├── __init__.py
 │   ├── conftest.py              # Test fixtures, in-memory DB, async test client
 │   ├── test_health.py           # Health endpoint tests
-│   ├── test_detection.py        # Ingestion, DoS, and PortScan detection tests
+│   ├── test_detection.py        # Ingestion and DoS detection tests
 │   ├── test_prevention.py       # IP blocking and rule generation tests
 │   └── test_schemas.py          # Pydantic input validation tests
 ├── .env.example                 # Environment configuration template
@@ -304,7 +303,7 @@ curl -X POST "http://localhost:8000/api/v1/prevention/block" \
      -H "Content-Type: application/json" \
      -d '{
        "ip_address": "198.51.100.42",
-       "reason": "Hostile port scan detected manually",
+       "reason": "Hostile DoS detected manually",
        "duration_minutes": 120
      }'
 ```

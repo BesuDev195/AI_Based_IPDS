@@ -11,7 +11,6 @@ T = TypeVar("T")
 class DetectionClass(str, Enum):
     """Standardized detection classes required by IPDS pipeline."""
     NORMAL = "NORMAL"
-    SCAN = "SCAN"
     DOS = "DOS"
 
 
@@ -19,9 +18,7 @@ class AttackType(str, Enum):
     """Supported attack categories for Version 1."""
     BENIGN = "BENIGN"
     DOS = "DoS"
-    PORT_SCAN = "PortScan"
     NORMAL = "NORMAL"
-    SCAN = "SCAN"
 
 
 class AgentStatus(str, Enum):

@@ -43,10 +43,10 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-lg bg-cyber-card border border-cyan-500/30 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg bg-slate-900 border border-blue-500/30 rounded-2xl shadow-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-400">
+            <div className="p-2 rounded-lg bg-blue-950/60 border border-blue-500/40 text-blue-400">
               <Server className="w-5 h-5" />
             </div>
             <h2 className="text-base font-bold text-white font-mono">
@@ -75,8 +75,8 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
               </div>
 
               {/* API Key Box */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-2 font-mono">
-                <div className="flex items-center justify-between text-xs text-cyan-400 font-bold uppercase">
+              <div className="p-4 rounded-xl bg-slate-950 border border-blue-500/40 space-y-2 font-mono">
+                <div className="flex items-center justify-between text-xs text-blue-400 font-bold uppercase">
                   <span className="flex items-center space-x-1">
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>Agent Secret Authentication Key</span>
@@ -89,14 +89,14 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                   </span>
                   <button
                     onClick={handleCopy}
-                    className="ml-2 px-2.5 py-1 text-xs rounded bg-cyan-950 border border-cyan-500/50 text-cyan-300 hover:bg-cyan-900 flex items-center space-x-1 shrink-0"
+                    className="ml-2 px-2.5 py-1 text-xs rounded bg-blue-950 border border-blue-500/50 text-blue-300 hover:bg-blue-900 flex items-center space-x-1 shrink-0"
                   >
                     {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Configure this key in the Target Server IPDS Agent's <code className="text-cyan-300">X-Agent-Key</code> header or environment variable.
+                  Configure this key in the Target Server IPDS Agent's <code className="text-blue-300">X-Agent-Key</code> header or environment variable.
                 </p>
               </div>
 
@@ -128,7 +128,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                   placeholder="e.g. web-server-node-01"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -142,7 +142,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                   placeholder="e.g. 10.0.0.15"
                   value={ipAddress}
                   onChange={(e) => setIpAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -155,7 +155,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                   placeholder="e.g. prod-api-gateway.corp"
                   value={hostname}
                   onChange={(e) => setHostname(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -170,7 +170,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-bold shadow-glow-cyan disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono font-bold shadow-sm disabled:opacity-50"
                 >
                   {isSubmitting ? 'Registering...' : 'Enroll Agent'}
                 </button>

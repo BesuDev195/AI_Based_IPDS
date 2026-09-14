@@ -65,7 +65,7 @@ class RuleBasedDetector(BaseDetectionEngine):
             "name": "RuleBasedDetector",
             "version": self.version,
             "is_fallback": True,
-            "classes": ["NORMAL", "SCAN", "DOS"],
+            "classes": ["NORMAL", "DOS"],
             "description": "Deterministic rule-based heuristics fallback for dev/test."
         }
 
@@ -106,45 +106,15 @@ class RuleBasedDetector(BaseDetectionEngine):
                 is_attack=True,
                 probabilities={
                     DetectionClass.NORMAL.value: round(1.0 - confidence, 4),
-                    DetectionClass.DOS.value: confidence,
-                    DetectionClass.SCAN.value: 0.01
+                    DetectionClass.DOS.value: confidence
                 },
                 is_fallback=True
             )
 
-        # ----------------------------------------------------------------------
-        # 2. Evaluate Network Scanning indicators
-        # ----------------------------------------------------------------------
-        is_syn_only = scan_feat.get("is_syn_only", False)
-        is_scan_port = scan_feat.get("is_scan_target_port", False)
-        is_low_pkts = scan_feat.get("is_low_packet_count", False)
 
-        if (is_syn_only and is_low_pkts) or (is_scan_port and is_syn_only) or scan_score >= 0.55:
-            confidence = 0.88 if (is_syn_only and is_scan_port) else (0.82 if is_syn_only else 0.76)
-            severity = SeverityLevel.HIGH if confidence > 0.85 else SeverityLevel.MEDIUM
-            reason = (
-                f"Network scanning reconnaissance detected: target port={event.destination_port}, "
-                f"SYN-only={is_syn_only}, packet count={event.packet_count}"
-            )
-            return PredictionResult(
-                predicted_class=AttackType.PORT_SCAN,
-                standard_class=DetectionClass.SCAN,
-                confidence=confidence,
-                severity=severity,
-                reason=reason,
-                source_ip=event.source_ip,
-                model_version=self.version,
-                is_attack=True,
-                probabilities={
-                    DetectionClass.NORMAL.value: round(1.0 - confidence, 4),
-                    DetectionClass.DOS.value: 0.02,
-                    DetectionClass.SCAN.value: confidence
-                },
-                is_fallback=True
-            )
 
         # ----------------------------------------------------------------------
-        # 3. Default: NORMAL / BENIGN Traffic
+        # 2. Default: NORMAL / BENIGN Traffic
         # ----------------------------------------------------------------------
         confidence = 0.95
         return PredictionResult(
@@ -158,8 +128,7 @@ class RuleBasedDetector(BaseDetectionEngine):
             is_attack=False,
             probabilities={
                 DetectionClass.NORMAL.value: confidence,
-                DetectionClass.DOS.value: 0.03,
-                DetectionClass.SCAN.value: 0.02
+                DetectionClass.DOS.value: round(1.0 - confidence, 4)
             },
             is_fallback=True
         )
@@ -182,7 +151,7 @@ class MLModelDetector(BaseDetectionEngine):
             "name": type(self.model).__name__,
             "version": self.version,
             "is_fallback": False,
-            "classes": ["NORMAL", "SCAN", "DOS"],
+            "classes": ["NORMAL", "DOS"],
             "model_metadata": self.metadata
         }
 
@@ -208,7 +177,7 @@ class MLModelDetector(BaseDetectionEngine):
 
             if hasattr(self.model, "predict_proba"):
                 probs = self.model.predict_proba(features_2d)[0]
-                classes = getattr(self.model, "classes_", ["NORMAL", "DOS", "SCAN"])
+                classes = getattr(self.model, "classes_", ["NORMAL", "DOS"])
                 probabilities = {str(cls_name): float(p) for cls_name, p in zip(classes, probs)}
                 confidence = float(np.max(probs))
 
@@ -218,11 +187,6 @@ class MLModelDetector(BaseDetectionEngine):
                 standard_class = DetectionClass.DOS
                 severity = SeverityLevel.CRITICAL if confidence > 0.90 else SeverityLevel.HIGH
                 reason = f"Trained AI model identified DoS pattern with {confidence*100:.1f}% confidence."
-            elif "SCAN" in pred_str or "PORTSCAN" in pred_str:
-                attack_type = AttackType.PORT_SCAN
-                standard_class = DetectionClass.SCAN
-                severity = SeverityLevel.HIGH if confidence > 0.85 else SeverityLevel.MEDIUM
-                reason = f"Trained AI model identified Port Scanning with {confidence*100:.1f}% confidence."
             else:
                 attack_type = AttackType.BENIGN
                 standard_class = DetectionClass.NORMAL

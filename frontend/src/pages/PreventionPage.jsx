@@ -86,7 +86,7 @@ export default function PreventionPage() {
         <div className="flex items-center space-x-2 self-start sm:self-auto">
           <button
             onClick={() => subTab === 'blocked' ? fetchBlocked() : fetchCommands()}
-            className="p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-cyan-400 flex items-center space-x-1.5 text-xs font-mono"
+            className="p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-blue-400 flex items-center space-x-1.5 text-xs font-mono"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -94,7 +94,7 @@ export default function PreventionPage() {
 
           <button
             onClick={() => setIsBlockModalOpen(true)}
-            className="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold shadow-glow-red flex items-center space-x-1.5"
+            className="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold shadow-sm flex items-center space-x-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>Block IP Address</span>
@@ -108,7 +108,7 @@ export default function PreventionPage() {
           onClick={() => setSubTab('blocked')}
           className={`px-4 py-2.5 border-b-2 font-bold transition-all flex items-center space-x-2 ${
             subTab === 'blocked'
-              ? 'border-cyan-400 text-cyan-300 bg-cyan-950/20'
+              ? 'border-blue-400 text-blue-300 bg-blue-950/20'
               : 'border-transparent text-slate-400 hover:text-white'
           }`}
         >
@@ -119,7 +119,7 @@ export default function PreventionPage() {
           onClick={() => setSubTab('commands')}
           className={`px-4 py-2.5 border-b-2 font-bold transition-all flex items-center space-x-2 ${
             subTab === 'commands'
-              ? 'border-cyan-400 text-cyan-300 bg-cyan-950/20'
+              ? 'border-blue-400 text-blue-300 bg-blue-950/20'
               : 'border-transparent text-slate-400 hover:text-white'
           }`}
         >
@@ -130,7 +130,7 @@ export default function PreventionPage() {
 
       {subTab === 'blocked' ? (
         /* Blocked IPs Table */
-        <div className="rounded-xl bg-cyber-card/90 border border-slate-800 shadow-cyber-card overflow-hidden">
+        <div className="rounded-xl bg-slate-900/90 border border-slate-800 shadow-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
               <thead className="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
@@ -177,7 +177,7 @@ export default function PreventionPage() {
                       <td className="py-3.5 px-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           record.auto_blocked 
-                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-800' 
+                            ? 'bg-blue-950 text-blue-300 border border-blue-800' 
                             : 'bg-slate-800 text-slate-400'
                         }`}>
                           {record.auto_blocked ? 'AUTOMATED' : 'MANUAL'}
@@ -220,7 +220,7 @@ export default function PreventionPage() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1 rounded-lg border ${
                   statusFilter === st
-                    ? 'bg-cyan-950 border-cyan-500 text-cyan-300 font-bold'
+                    ? 'bg-blue-950 border-blue-500 text-blue-300 font-bold'
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -229,7 +229,7 @@ export default function PreventionPage() {
             ))}
           </div>
 
-          <div className="rounded-xl bg-cyber-card/90 border border-slate-800 shadow-cyber-card overflow-hidden">
+          <div className="rounded-xl bg-slate-900/90 border border-slate-800 shadow-md overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs">
                 <thead className="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
@@ -261,7 +261,7 @@ export default function PreventionPage() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
-                          <code className="text-cyan-300 bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[11px]">
+                          <code className="text-blue-300 bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[11px]">
                             {cmd.rule_command}
                           </code>
                         </td>
@@ -275,7 +275,7 @@ export default function PreventionPage() {
                               : cmd.status === 'PENDING'
                               ? 'bg-amber-950 text-amber-400 border border-amber-800'
                               : cmd.status === 'SENT'
-                              ? 'bg-cyan-950 text-cyan-300 border border-cyan-800'
+                              ? 'bg-blue-950 text-blue-300 border border-blue-800'
                               : 'bg-red-950 text-red-400 border border-red-800'
                           }`}>
                             {cmd.status}

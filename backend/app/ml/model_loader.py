@@ -19,7 +19,7 @@ class ModelLoader:
             "version": "1.0.0-fallback",
             "is_fallback": True,
             "model_type": "HeuristicSimulator",
-            "classes": ["BENIGN", "DoS", "PortScan"],
+            "classes": ["BENIGN", "DoS"],
             "model_path": settings.ML_MODEL_PATH,
         }
 

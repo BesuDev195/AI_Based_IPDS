@@ -43,19 +43,6 @@ export default function FlowInspectorPage() {
         tcp_flags: 'SYN',
         auto_prevent: false
       });
-    } else if (type === 'SCAN') {
-      setFormData({
-        source_ip: '203.0.113.77',
-        destination_ip: '10.0.0.1',
-        source_port: 60001,
-        destination_port: 22,
-        protocol: 'TCP',
-        flow_duration: 0.03,
-        packet_count: 1,
-        byte_count: 44,
-        tcp_flags: 'SYN',
-        auto_prevent: false
-      });
     } else {
       setFormData({
         source_ip: '192.168.1.105',
@@ -104,7 +91,7 @@ export default function FlowInspectorPage() {
       {/* Header */}
       <div>
         <h1 className="text-xl font-bold text-white font-mono uppercase tracking-wider flex items-center space-x-2">
-          <Crosshair className="w-6 h-6 text-cyan-400" />
+          <Crosshair className="w-6 h-6 text-blue-400" />
           <span>Interactive Flow Inspector & ML Sandbox</span>
         </h1>
         <p className="text-xs text-slate-400 font-mono mt-1">
@@ -116,7 +103,7 @@ export default function FlowInspectorPage() {
         {/* Form Column */}
         <div className="lg:col-span-7 space-y-4">
           {/* Presets Bar */}
-          <div className="p-3.5 rounded-xl bg-cyber-card/90 border border-slate-800 flex items-center justify-between font-mono text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between font-mono text-xs">
             <span className="text-slate-400">Quick Test Vector:</span>
             <div className="flex items-center space-x-2">
               <button
@@ -126,13 +113,7 @@ export default function FlowInspectorPage() {
               >
                 DoS Flood
               </button>
-              <button
-                type="button"
-                onClick={() => setPreset('SCAN')}
-                className="px-2.5 py-1 rounded bg-amber-950/70 border border-amber-800/60 text-amber-300 hover:bg-amber-900"
-              >
-                PortScan Probe
-              </button>
+
               <button
                 type="button"
                 onClick={() => setPreset('NORMAL')}
@@ -144,7 +125,7 @@ export default function FlowInspectorPage() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="p-5 rounded-xl bg-cyber-card/90 border border-slate-800 shadow-cyber-card space-y-4 font-mono text-xs">
+          <form onSubmit={handleSubmit} className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-md space-y-4 font-mono text-xs">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-slate-400 font-semibold mb-1 block uppercase">Source IP</label>
@@ -153,7 +134,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.source_ip}
                   onChange={e => setFormData({ ...formData, source_ip: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -163,7 +144,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.source_port}
                   onChange={e => setFormData({ ...formData, source_port: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -176,7 +157,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.destination_ip}
                   onChange={e => setFormData({ ...formData, destination_ip: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -186,7 +167,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.destination_port}
                   onChange={e => setFormData({ ...formData, destination_port: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -197,7 +178,7 @@ export default function FlowInspectorPage() {
                 <select
                   value={formData.protocol}
                   onChange={e => setFormData({ ...formData, protocol: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 >
                   <option value="TCP">TCP</option>
                   <option value="UDP">UDP</option>
@@ -211,7 +192,7 @@ export default function FlowInspectorPage() {
                   value={formData.tcp_flags}
                   placeholder="SYN, ACK..."
                   onChange={e => setFormData({ ...formData, tcp_flags: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -222,7 +203,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.flow_duration}
                   onChange={e => setFormData({ ...formData, flow_duration: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -235,7 +216,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.packet_count}
                   onChange={e => setFormData({ ...formData, packet_count: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -245,7 +226,7 @@ export default function FlowInspectorPage() {
                   required
                   value={formData.byte_count}
                   onChange={e => setFormData({ ...formData, byte_count: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -256,7 +237,7 @@ export default function FlowInspectorPage() {
                   type="checkbox"
                   checked={formData.auto_prevent}
                   onChange={e => setFormData({ ...formData, auto_prevent: e.target.checked })}
-                  className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0"
+                  className="w-4 h-4 rounded bg-slate-950 border-slate-700 text-blue-500 focus:ring-0"
                 />
                 <span className="text-slate-300">Dispatch Automated Firewall Block if Intrusion Detected</span>
               </label>
@@ -265,7 +246,7 @@ export default function FlowInspectorPage() {
             <button
               type="submit"
               disabled={isAnalyzing}
-              className="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold shadow-glow-cyan flex items-center justify-center space-x-2 transition-all"
+              className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-sm flex items-center justify-center space-x-2 transition-all"
             >
               {isAnalyzing ? (
                 <>
@@ -284,9 +265,9 @@ export default function FlowInspectorPage() {
 
         {/* Results Column */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-5 rounded-xl bg-cyber-card/90 border border-slate-800 shadow-cyber-card font-mono text-xs space-y-4 min-h-[300px]">
+          <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-md font-mono text-xs space-y-4 min-h-[300px]">
             <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-800 pb-3">
-              <Cpu className="w-4 h-4 text-cyan-400" />
+              <Cpu className="w-4 h-4 text-blue-400" />
               <span>Inference & Mitigation Outcome</span>
             </h2>
 
@@ -357,7 +338,7 @@ export default function FlowInspectorPage() {
                 {result.command_id && (
                   <div className="flex justify-between text-slate-400">
                     <span>Queued Mitigation:</span>
-                    <span className="text-cyan-400 font-bold">Command #{result.command_id}</span>
+                    <span className="text-blue-400 font-bold">Command #{result.command_id}</span>
                   </div>
                 )}
               </div>

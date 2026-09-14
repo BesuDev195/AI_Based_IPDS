@@ -45,17 +45,7 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
         )
     ).scalar() or 0
 
-    portscan_count = (
-        await db.execute(
-            select(func.count(NetworkLog.id)).where(
-                or_(
-                    NetworkLog.prediction == AttackType.PORT_SCAN.value,
-                    NetworkLog.prediction == "SCAN",
-                    NetworkLog.prediction == "PortScan"
-                )
-            )
-        )
-    ).scalar() or 0
+
 
     # 4. Active blocked IPs
     active_blocks = (
@@ -103,8 +93,6 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
         },
         "attack_breakdown": {
             "DoS": dos_count,
-            "PortScan": portscan_count,
-            "SCAN": portscan_count,
             "DOS": dos_count,
         },
         "prevention_stats": {

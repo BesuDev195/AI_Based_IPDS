@@ -67,32 +67,7 @@ async def test_detect_dos_attack_triggers_prevention(client: AsyncClient):
     assert data["blocked_id"] is not None
 
 
-@pytest.mark.asyncio
-async def test_detect_portscan_attack(client: AsyncClient):
-    """Verifies that single-packet SYN reconnaissance is classified as PortScan."""
-    payload = {
-        "traffic_data": {
-            "source_ip": "203.0.113.88",
-            "destination_ip": "10.0.0.1",
-            "source_port": 61234,
-            "destination_port": 22,
-            "protocol": "TCP",
-            "flow_duration": 0.05,
-            "packet_count": 1,
-            "byte_count": 40,
-            "tcp_flags": "SYN",
-            "packet_rate": 20.0,
-            "byte_rate": 800.0
-        }
-    }
 
-    response = await client.post("/api/v1/detection/analyze", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-
-    assert data["prediction"] == "PortScan"
-    assert data["is_attack"] is True
-    assert data["action_taken"] in ["BLOCKED", "ALERT_ONLY"]
 
 
 @pytest.mark.asyncio

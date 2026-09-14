@@ -52,7 +52,7 @@ def create_application() -> FastAPI:
         description=(
             "AI-Based Network Intrusion Detection and Prevention System (AI-NIDPS) API. "
             "Features real-time network flow inspection, machine learning intrusion classification "
-            "(DoS, PortScan, BENIGN), and automated firewall IP mitigation."
+            "(DoS, BENIGN), and automated firewall IP mitigation."
         ),
         version="1.0.0",
         docs_url="/docs",

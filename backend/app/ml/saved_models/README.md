@@ -23,7 +23,7 @@ import joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 
-# 1. Train your model on your dataset (2 attack classes: DoS, PortScan + BENIGN)
+# 1. Train your model on your dataset (Binary Classification: DoS vs BENIGN)
 clf = RandomForestClassifier(n_estimators=100, random_state=42)
 clf.fit(X_train, y_train)
 

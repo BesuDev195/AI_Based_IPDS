@@ -29,26 +29,7 @@ def test_standardized_normal_result():
     assert res.model_version != ""
 
 
-def test_standardized_scan_result():
-    predictor = MLPredictor()
-    scan_event = NormalizedEvent(
-        source_ip="203.0.113.77",
-        destination_ip="10.0.0.1",
-        source_port=60001,
-        destination_port=22,
-        protocol="TCP",
-        flow_duration=0.03,
-        packet_count=1,
-        byte_count=44,
-        tcp_flags="SYN"
-    )
-    res = predictor.predict(scan_event)
-    assert res.standard_class == DetectionClass.SCAN
-    assert res.is_attack is True
-    assert res.confidence >= 0.75
-    assert res.severity in (SeverityLevel.MEDIUM, SeverityLevel.HIGH)
-    assert res.source_ip == "203.0.113.77"
-    assert "scanning" in res.reason.lower() or "port" in res.reason.lower()
+
 
 
 def test_standardized_dos_result():

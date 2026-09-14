@@ -104,13 +104,4 @@ export const agentsApi = {
   }
 };
 
-export const simulationApi = {
-  generate: async (payload) => {
-    const res = await api.post('/simulation/generate', payload);
-    return res.data;
-  },
-  getSample: async (eventType) => {
-    const res = await api.get(`/simulation/sample/${eventType}`);
-    return res.data;
-  }
-};
+
