@@ -7,20 +7,21 @@ and deactivate compromised or retired target server agents.
 from typing import Optional
 from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, get_current_active_sysadmin, get_agent_service
+from app.api.deps import get_db, get_current_active_sysadmin, get_current_user, get_agent_service
 from app.core.exceptions import EntityNotFoundError
 from app.schemas.agent import AgentRegisterRequest, AgentRegisterResponse, AgentResponse
 from app.schemas.common import PaginatedResponse
 from app.services.agent_service import AgentService
 
-router = APIRouter(dependencies=[Depends(get_current_active_sysadmin)])
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.post(
     "/register",
     response_model=AgentRegisterResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Register / Provision New IPDS Agent"
+    summary="Register / Provision New IPDS Agent",
+    dependencies=[Depends(get_current_active_sysadmin)]
 )
 async def register_agent(
     payload: AgentRegisterRequest,
@@ -96,7 +97,8 @@ async def get_agent(
 @router.delete(
     "/{agent_id}",
     response_model=AgentResponse,
-    summary="Deactivate an IPDS Agent"
+    summary="Deactivate an IPDS Agent",
+    dependencies=[Depends(get_current_active_sysadmin)]
 )
 async def deactivate_agent(
     agent_id: int = Path(..., ge=1),

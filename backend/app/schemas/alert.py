@@ -13,7 +13,7 @@ class AlertResponse(BaseModel):
     network_log_id: Optional[int]
     source_ip: str
     destination_ip: str
-    attack_type: AttackType
+    attack_type: str
     severity: SeverityLevel
     confidence: float
     action_taken: ActionTaken
@@ -33,7 +33,7 @@ class AlertUpdate(BaseModel):
 
 class AlertFilterParams(BaseModel):
     """Query parameters for filtering alert lists."""
-    attack_type: Optional[AttackType] = None
+    attack_type: Optional[str] = None
     severity: Optional[SeverityLevel] = None
     is_resolved: Optional[bool] = None
     source_ip: Optional[str] = None

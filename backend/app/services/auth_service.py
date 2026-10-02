@@ -85,6 +85,23 @@ class AuthService:
         logger.info(f"Created new user '{new_user.username}' with role '{new_user.role}'.")
         return new_user
 
+    async def update_user_profile(self, session: AsyncSession, user: User, username: Optional[str] = None, email: Optional[str] = None) -> User:
+        """Updates the username and/or email for a user."""
+        if username:
+            user.username = username.strip()
+        if email:
+            user.email = email.strip().lower()
+        await session.commit()
+        await session.refresh(user)
+        logger.info(f"Updated profile for user ID {user.id}")
+        return user
+
+    async def change_password(self, session: AsyncSession, user: User, new_password: str) -> None:
+        """Changes the user's password."""
+        user.password_hash = hash_password(new_password)
+        await session.commit()
+        logger.info(f"Password changed for user ID {user.id}")
+
     async def initialize_first_sysadmin(self, session: AsyncSession) -> Optional[User]:
         """Provisions the initial Sysadmin account on startup if no admin exists."""
         stmt = select(User).where(User.role == UserRole.SYSADMIN.value)

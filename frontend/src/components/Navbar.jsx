@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { statsApi } from '../api';
+import redCloudImg from '../assets/redcloud.png';
 
 export default function Navbar({ onRefresh, autoPoll, setAutoPoll }) {
   const { user, logout } = useAuth();
@@ -47,14 +48,13 @@ export default function Navbar({ onRefresh, autoPoll, setAutoPoll }) {
     <header className="h-16 border-b border-slate-800/80 bg-cyber-dark/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 lg:px-6">
       {/* Brand & SOC Identity */}
       <div className="flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-blue-950/60 border border-blue-500/40 text-blue-400 shadow-sm">
-          <ShieldAlert className="w-6 h-6 animate-pulse" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-blue-400 rounded-full animate-ping" />
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-blue-950/60 border border-blue-500/40 shadow-sm overflow-hidden p-1">
+          <img src={redCloudImg} alt="Red Cloud Logo" className="w-full h-full object-contain" />
         </div>
         <div>
           <div className="flex items-center space-x-2">
             <span className="text-lg font-bold tracking-wider text-white font-mono">
-              AI-NIDPS
+              Red Cloud - NIPDS
             </span>
 
           </div>

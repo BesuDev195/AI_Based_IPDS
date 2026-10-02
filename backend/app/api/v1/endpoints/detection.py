@@ -5,7 +5,7 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, verify_api_key, get_detection_service, get_current_active_sysadmin
+from app.api.deps import get_db, verify_api_key, get_detection_service, get_current_user
 from app.models.network_log import NetworkLog
 from app.schemas.common import PaginatedResponse
 from app.schemas.detection import (
@@ -67,7 +67,7 @@ async def batch_analyze_traffic(
     "/logs",
     response_model=PaginatedResponse[NetworkLogResponse],
     summary="List Analyzed Network Traffic Logs",
-    dependencies=[Depends(get_current_active_sysadmin)]
+    dependencies=[Depends(get_current_user)]
 )
 async def list_network_logs(
     source_ip: Optional[str] = Query(None, description="Filter by source IP"),

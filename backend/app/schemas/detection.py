@@ -25,7 +25,7 @@ class DetectionResponse(BaseModel):
     log_id: int
     source_ip: str
     destination_ip: str
-    prediction: AttackType
+    prediction: str
     standard_class: Optional[DetectionClass] = None
     is_attack: bool
     confidence: float

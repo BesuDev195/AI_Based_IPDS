@@ -5,7 +5,7 @@ from typing import Dict, Any
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, get_current_active_sysadmin
+from app.api.deps import get_db, get_current_user
 from app.models.alert import Alert
 from app.models.network_log import NetworkLog
 from app.models.blocked_ip import BlockedIP
@@ -19,7 +19,7 @@ router = APIRouter()
 @router.get(
     "/summary",
     summary="Dashboard Metrics and Intrusion Statistics",
-    dependencies=[Depends(get_current_active_sysadmin)]
+    dependencies=[Depends(get_current_user)]
 )
 async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
     """Aggregates high-level metrics for the NIDPS monitoring dashboard."""
@@ -32,18 +32,10 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
     ).scalar() or 0
     total_benign = total_logs - total_attacks
 
-    # 3. Breakdown by attack class (support both DoS/DOS and PortScan/SCAN)
-    dos_count = (
-        await db.execute(
-            select(func.count(NetworkLog.id)).where(
-                or_(
-                    NetworkLog.prediction == AttackType.DOS.value,
-                    NetworkLog.prediction == "DOS",
-                    NetworkLog.prediction == "DoS"
-                )
-            )
-        )
-    ).scalar() or 0
+    # 3. Breakdown by attack class dynamically
+    breakdown_query = select(NetworkLog.prediction, func.count(NetworkLog.id)).where(NetworkLog.is_attack.is_(True)).group_by(NetworkLog.prediction)
+    breakdown_result = await db.execute(breakdown_query)
+    attack_breakdown = {row[0]: row[1] for row in breakdown_result.all()}
 
 
 
@@ -91,10 +83,7 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
             "total_attacks_detected": total_attacks,
             "attack_percentage": round((total_attacks / total_logs * 100), 2) if total_logs > 0 else 0.0,
         },
-        "attack_breakdown": {
-            "DoS": dos_count,
-            "DOS": dos_count,
-        },
+        "attack_breakdown": attack_breakdown,
         "prevention_stats": {
             "active_blocked_ips": active_blocks,
             "unresolved_alerts": unresolved_alerts,

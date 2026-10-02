@@ -7,10 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
-from app.api.deps import get_db, get_auth_service, get_current_active_sysadmin
+from app.api.deps import get_db, get_auth_service, get_current_active_sysadmin, get_current_user
 from app.core.security import create_access_token
 from app.models.user import User
-from app.schemas.auth import LoginRequest, Token, UserResponse
+from app.schemas.auth import LoginRequest, Token, UserResponse, UserUpdate, PasswordChangeRequest, UserCreate
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -99,7 +99,7 @@ async def login_oauth2(
     description="Protected endpoint returning the profile of the currently logged-in Sysadmin."
 )
 async def get_me(
-    current_user: User = Depends(get_current_active_sysadmin)
+    current_user: User = Depends(get_current_user)
 ) -> UserResponse:
     """Returns the authenticated sysadmin's account information (excludes password hash)."""
     return UserResponse.model_validate(current_user)
@@ -111,10 +111,81 @@ async def get_me(
     description="Acknowledges client-side token discard."
 )
 async def logout(
-    current_user: User = Depends(get_current_active_sysadmin)
+    current_user: User = Depends(get_current_user)
 ):
     """Logs out the active session."""
     return {
         "message": f"Sysadmin '{current_user.username}' successfully logged out.",
         "status": "success"
     }
+
+
+@router.patch(
+    "/me",
+    response_model=UserResponse,
+    summary="Update Profile",
+    description="Updates the authenticated user's username or email."
+)
+async def update_profile(
+    payload: UserUpdate,
+    db: AsyncSession = Depends(get_db),
+    auth_service: AuthService = Depends(get_auth_service),
+    current_user: User = Depends(get_current_user)
+) -> UserResponse:
+    """Updates the sysadmin's profile details."""
+    updated_user = await auth_service.update_user_profile(
+        session=db,
+        user=current_user,
+        username=payload.username,
+        email=payload.email
+    )
+    return UserResponse.model_validate(updated_user)
+
+
+@router.post(
+    "/me/password",
+    summary="Change Password",
+    description="Changes the authenticated user's password."
+)
+async def change_password(
+    payload: PasswordChangeRequest,
+    db: AsyncSession = Depends(get_db),
+    auth_service: AuthService = Depends(get_auth_service),
+    current_user: User = Depends(get_current_user)
+):
+    """Changes the password after verifying the current one."""
+    from app.core.security import verify_password
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Incorrect current password."
+        )
+    await auth_service.change_password(db, current_user, payload.new_password)
+    return {"message": "Password changed successfully", "status": "success"}
+
+
+@router.post(
+    "/users",
+    response_model=UserResponse,
+    summary="Create New User",
+    description="Allows a sysadmin to create another user account."
+)
+async def create_user(
+    payload: UserCreate,
+    db: AsyncSession = Depends(get_db),
+    auth_service: AuthService = Depends(get_auth_service),
+    current_user: User = Depends(get_current_active_sysadmin)
+) -> UserResponse:
+    """Creates a new user (Sysadmin only)."""
+    # Check if username or email already exists
+    existing_user_by_name = await auth_service.get_user_by_username(db, payload.username)
+    if existing_user_by_name:
+        raise HTTPException(status_code=400, detail="Username already exists")
+        
+    existing_user_by_email = await auth_service.get_user_by_email(db, payload.email)
+    if existing_user_by_email:
+        raise HTTPException(status_code=400, detail="Email already exists")
+
+    new_user = await auth_service.create_user(db, payload)
+    return UserResponse.model_validate(new_user)
+

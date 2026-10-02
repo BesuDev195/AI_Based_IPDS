@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, Path, status
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, get_current_active_sysadmin, get_prevention_service
+from app.api.deps import get_db, get_current_user, get_prevention_service
 from app.models.blocked_ip import BlockedIP
 from app.schemas.common import PaginatedResponse
 from app.schemas.prevention import (
@@ -16,7 +16,7 @@ from app.schemas.prevention import (
 )
 from app.services.prevention_service import PreventionService
 
-router = APIRouter(dependencies=[Depends(get_current_active_sysadmin)])
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.get(

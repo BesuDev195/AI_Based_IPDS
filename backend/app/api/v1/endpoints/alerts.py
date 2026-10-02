@@ -5,14 +5,14 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, Path, status
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, get_current_active_sysadmin
+from app.api.deps import get_db, get_current_user
 from app.core.exceptions import EntityNotFoundError
 from app.models.alert import Alert
 from app.models.user import User
 from app.schemas.common import PaginatedResponse, AttackType, SeverityLevel
 from app.schemas.alert import AlertResponse, AlertUpdate
 
-router = APIRouter(dependencies=[Depends(get_current_active_sysadmin)])
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.get(
@@ -21,7 +21,7 @@ router = APIRouter(dependencies=[Depends(get_current_active_sysadmin)])
     summary="List Security Incident Alerts"
 )
 async def list_alerts(
-    attack_type: Optional[AttackType] = Query(None, description="Filter by attack category"),
+    attack_type: Optional[str] = Query(None, description="Filter by attack category"),
     severity: Optional[SeverityLevel] = Query(None, description="Filter by severity level"),
     is_resolved: Optional[bool] = Query(None, description="Filter by resolution status"),
     source_ip: Optional[str] = Query(None, description="Filter by source IP"),
@@ -34,8 +34,8 @@ async def list_alerts(
     count_query = select(func.count(Alert.id))
 
     if attack_type:
-        query = query.where(Alert.attack_type == attack_type.value)
-        count_query = count_query.where(Alert.attack_type == attack_type.value)
+        query = query.where(Alert.attack_type == attack_type)
+        count_query = count_query.where(Alert.attack_type == attack_type)
     if severity:
         query = query.where(Alert.severity == severity.value)
         count_query = count_query.where(Alert.severity == severity.value)

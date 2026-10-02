@@ -45,7 +45,7 @@ class PreventionService:
         session: AsyncSession,
         ip_address: str,
         reason: str,
-        attack_type: Optional[AttackType] = None,
+        attack_type: Optional[str] = None,
         duration_minutes: Optional[int] = None,
         auto_blocked: bool = False,
         agent_id: Optional[int] = None,

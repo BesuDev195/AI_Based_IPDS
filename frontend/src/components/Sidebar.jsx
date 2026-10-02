@@ -7,7 +7,8 @@ import {
   Server, 
   FileText, 
   Crosshair,
-  Terminal
+  Terminal,
+  User
 } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab }) {
@@ -18,6 +19,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
     { id: 'prevention', label: 'Firewall Mitigation', icon: ShieldCheck },
     { id: 'agents', label: 'Target Agents', icon: Server },
     { id: 'test', label: 'Flow Inspector', icon: Crosshair },
+    { id: 'profile', label: 'Profile Settings', icon: User },
   ];
 
   return (

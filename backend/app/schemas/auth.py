@@ -54,6 +54,12 @@ class UserCreate(BaseModel):
     role: UserRole = Field(default=UserRole.SYSADMIN)
 
 
+class UserUpdate(BaseModel):
+    """Payload for updating user profile."""
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    email: Optional[str] = Field(None, max_length=255)
+
+
 class PasswordChangeRequest(BaseModel):
     """Payload for changing sysadmin password."""
     current_password: str = Field(..., min_length=6)

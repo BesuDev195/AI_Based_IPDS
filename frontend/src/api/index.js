@@ -12,6 +12,18 @@ export const authApi = {
   logout: async () => {
     const res = await api.post('/auth/logout');
     return res.data;
+  },
+  updateProfile: async (data) => {
+    const res = await api.patch('/auth/me', data);
+    return res.data;
+  },
+  changePassword: async (data) => {
+    const res = await api.post('/auth/me/password', data);
+    return res.data;
+  },
+  createUser: async (data) => {
+    const res = await api.post('/auth/users', data);
+    return res.data;
   }
 };
 

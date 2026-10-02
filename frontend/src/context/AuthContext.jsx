@@ -37,19 +37,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (usernameOrEmail, password) => {
-    setIsLoading(true);
-    try {
-      const data = await authApi.login(usernameOrEmail, password);
-      localStorage.setItem('ai_nidps_token', data.access_token);
-      setToken(data.access_token);
+    const data = await authApi.login(usernameOrEmail, password);
+    localStorage.setItem('ai_nidps_token', data.access_token);
+    setToken(data.access_token);
 
-      const profile = await authApi.getMe();
-      localStorage.setItem('ai_nidps_user', JSON.stringify(profile));
-      setUser(profile);
-      return profile;
-    } finally {
-      setIsLoading(false);
-    }
+    const profile = await authApi.getMe();
+    localStorage.setItem('ai_nidps_user', JSON.stringify(profile));
+    setUser(profile);
+    return profile;
   };
 
   const logout = async () => {

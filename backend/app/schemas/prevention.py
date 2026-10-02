@@ -12,7 +12,7 @@ class BlockIPRequest(BaseModel):
     """Payload to block an IP address manually or programmatically."""
     ip_address: str = Field(..., description="IPv4 or IPv6 address to block", examples=["198.51.100.42"])
     reason: str = Field(..., max_length=255, description="Reason for blocking", examples=["DoS flood detected"])
-    attack_type: Optional[AttackType] = Field(default=None, description="Associated attack category")
+    attack_type: Optional[str] = Field(default=None, description="Associated attack category")
     duration_minutes: Optional[int] = Field(
         default=60,
         ge=0,
