@@ -62,21 +62,21 @@ function MainApp() {
           <div className="max-w-7xl mx-auto">
             {activeTab === 'dashboard' && (
               <DashboardPage 
-                key={`dash-${refreshKey}`}
+                refreshKey={refreshKey}
                 setActiveTab={setActiveTab}
               />
             )}
             {activeTab === 'logs' && (
-              <LogsPage key={`logs-${refreshKey}`} />
+              <LogsPage refreshKey={refreshKey} />
             )}
             {activeTab === 'alerts' && (
-              <AlertsPage key={`alerts-${refreshKey}`} setActiveTab={setActiveTab} />
+              <AlertsPage refreshKey={refreshKey} setActiveTab={setActiveTab} />
             )}
             {activeTab === 'prevention' && (
-              <PreventionPage key={`prev-${refreshKey}`} />
+              <PreventionPage refreshKey={refreshKey} />
             )}
             {activeTab === 'agents' && (
-              <AgentsPage key={`agents-${refreshKey}`} />
+              <AgentsPage refreshKey={refreshKey} />
             )}
             {activeTab === 'test' && (
               <FlowInspectorPage />

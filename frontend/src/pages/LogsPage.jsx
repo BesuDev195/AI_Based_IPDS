@@ -13,7 +13,7 @@ import {
 import { detectionApi } from '../api';
 import LogDetailModal from '../components/LogDetailModal';
 
-export default function LogsPage() {
+export default function LogsPage({ refreshKey }) {
   const [logs, setLogs] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -51,7 +51,7 @@ export default function LogsPage() {
 
   useEffect(() => {
     fetchLogs();
-  }, [page, pageSize, attackFilter]);
+  }, [page, pageSize, attackFilter, refreshKey]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
