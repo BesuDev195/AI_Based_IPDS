@@ -5,3 +5,5 @@ joblib
 pyarrow
 fastparquet
 jupyter
+matplotlib
+seaborn
