@@ -24,8 +24,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      // If we got a 401 while trying to access a protected route (not login)
-      if (!error.config.url.includes('/auth/login')) {
+      // If we got a 401 while trying to access a protected route (not login or logout)
+      if (!error.config.url.includes('/auth/login') && !error.config.url.includes('/auth/logout')) {
         localStorage.removeItem('ai_nidps_token');
         localStorage.removeItem('ai_nidps_user');
         window.dispatchEvent(new Event('auth:unauthorized'));

@@ -106,7 +106,7 @@ export default function DashboardPage({ setActiveTab }) {
               <Server className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-mono text-slate-400 uppercase">Target Agents</span>
+              <span className="text-xs font-mono text-slate-400 uppercase">Agent Servers</span>
               <div className="text-xl font-bold font-mono text-white mt-0.5">
                 {agentStats.active_agents || 0} / {agentStats.total_agents || 0} Active
               </div>

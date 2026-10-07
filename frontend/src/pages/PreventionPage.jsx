@@ -238,7 +238,7 @@ export default function PreventionPage() {
                     <th className="py-3 px-4">Target IP</th>
                     <th className="py-3 px-4">Action</th>
                     <th className="py-3 px-4">Generated Firewall Command</th>
-                    <th className="py-3 px-4">Target Agent</th>
+                    <th className="py-3 px-4">Agent Server</th>
                     <th className="py-3 px-4">Execution State</th>
                     <th className="py-3 px-4">Executed At</th>
                   </tr>

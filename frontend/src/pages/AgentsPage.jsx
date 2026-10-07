@@ -59,10 +59,10 @@ export default function AgentsPage() {
         <div>
           <h1 className="text-xl font-bold text-white font-mono uppercase tracking-wider flex items-center space-x-2">
             <Server className="w-6 h-6 text-indigo-400" />
-            <span>Target Server IPDS Agents</span>
+            <span>Agent Servers</span>
           </h1>
           <p className="text-xs text-slate-400 font-mono mt-1">
-            Distributed sensor agents running on target servers executing iptables rules
+            Distributed sensor agents running on agent servers executing iptables rules
           </p>
         </div>
 
@@ -90,7 +90,7 @@ export default function AgentsPage() {
       {agents.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-slate-900/80 border border-slate-800 text-slate-400 font-mono text-xs">
           <Server className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-white">No Target Server Agents Registered</p>
+          <p className="text-sm font-semibold text-white">No Agent Servers Registered</p>
           <p className="mt-1 max-w-sm mx-auto text-slate-400">
             Click "Enroll New Agent" to generate API credentials for your target Linux servers.
           </p>

@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      if (token) {
+      if (localStorage.getItem('ai_nidps_token')) {
         await authApi.logout().catch(() => {});
       }
     } finally {

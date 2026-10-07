@@ -17,7 +17,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
     { id: 'logs', label: 'Traffic Flows', icon: Network },
     { id: 'alerts', label: 'Incident Alerts', icon: AlertTriangle, badge: true },
     { id: 'prevention', label: 'Firewall Mitigation', icon: ShieldCheck },
-    { id: 'agents', label: 'Target Agents', icon: Server },
+    { id: 'agents', label: 'Agent Servers', icon: Server },
     { id: 'test', label: 'Flow Inspector', icon: Crosshair },
     { id: 'profile', label: 'Profile Settings', icon: User },
   ];
@@ -56,21 +56,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           </nav>
         </div>
 
-        {/* Threat Level Indicator */}
-        <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/50">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-slate-400">DEFENSE POSTURE</span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800/50">
-              ACTIVE
-            </span>
-          </div>
-          <p className="text-xs text-slate-300 mt-2">
-            Auto-Mitigation: <span className="text-blue-400 font-mono font-medium">Enabled</span>
-          </p>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
-            <div className="bg-gradient-to-r from-emerald-500 via-cyan-500 to-indigo-500 h-full w-full animate-pulse" />
-          </div>
-        </div>
+
       </div>
 
 

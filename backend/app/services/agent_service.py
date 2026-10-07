@@ -124,8 +124,12 @@ class AgentService:
 
         # Dynamically flag disconnected agents if heartbeat is old
         for ag in items:
-            if ag.is_active and ag.last_heartbeat and ag.last_heartbeat < disconnect_threshold:
-                ag.status = AgentStatus.DISCONNECTED.value
+            if ag.is_active and ag.last_heartbeat:
+                hb = ag.last_heartbeat
+                if hb.tzinfo is None:
+                    hb = hb.replace(tzinfo=timezone.utc)
+                if hb < disconnect_threshold:
+                    ag.status = AgentStatus.DISCONNECTED.value
 
         return items, total
 

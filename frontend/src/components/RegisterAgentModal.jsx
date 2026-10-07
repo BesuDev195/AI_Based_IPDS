@@ -50,7 +50,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
               <Server className="w-5 h-5" />
             </div>
             <h2 className="text-base font-bold text-white font-mono">
-              ENROLL TARGET IPDS AGENT
+              ENROLL AGENT SERVER
             </h2>
           </div>
           <button 
@@ -96,7 +96,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Configure this key in the Target Server IPDS Agent's <code className="text-blue-300">X-Agent-Key</code> header or environment variable.
+                  Configure this key in the Agent Server's <code className="text-blue-300">X-Agent-Key</code> header or environment variable.
                 </p>
               </div>
 
@@ -134,7 +134,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
 
               <div>
                 <label className="block text-xs font-mono text-slate-300 font-semibold mb-1 uppercase">
-                  Target Server IP Address
+                  Agent Server IP Address
                 </label>
                 <input
                   type="text"
