@@ -49,6 +49,9 @@ async def get_dashboard_summary(db: AsyncSession = Depends(get_db)) -> Dict[str,
         await db.execute(select(func.count(Alert.id)).where(Alert.is_resolved.is_(False)))
     ).scalar() or 0
 
+    from app.services.agent_service import get_agent_service
+    await get_agent_service().sync_agent_statuses(db)
+
     # 6. Target Server IPDS Agent Statistics
     total_agents = (await db.execute(select(func.count(Agent.id)))).scalar() or 0
     active_agents = (

@@ -106,6 +106,7 @@ class AgentService:
         page_size: int = 20
     ) -> Tuple[List[Agent], int]:
         """Lists registered agents with dynamic status computation."""
+        await self.sync_agent_statuses(session)
         now = datetime.now(timezone.utc)
         disconnect_threshold = now - timedelta(minutes=5)
 
@@ -122,15 +123,6 @@ class AgentService:
             (await session.execute(query.order_by(Agent.created_at.desc()).offset(offset).limit(page_size))).scalars().all()
         )
 
-        # Dynamically flag disconnected agents if heartbeat is old
-        for ag in items:
-            if ag.is_active and ag.last_heartbeat:
-                hb = ag.last_heartbeat
-                if hb.tzinfo is None:
-                    hb = hb.replace(tzinfo=timezone.utc)
-                if hb < disconnect_threshold:
-                    ag.status = AgentStatus.DISCONNECTED.value
-
         return items, total
 
     async def deactivate_agent(self, session: AsyncSession, agent_id: int) -> Agent:
@@ -138,12 +130,29 @@ class AgentService:
         if not agent:
             raise EntityNotFoundError(f"Agent with ID {agent_id} not found.")
 
-        agent.is_active = False
-        agent.status = AgentStatus.INACTIVE.value
+        await session.delete(agent)
         await session.commit()
-        await session.refresh(agent)
-        logger.info(f"Deactivated agent #{agent_id} ({agent.name})")
+        logger.info(f"Deleted agent #{agent_id} ({agent.name})")
         return agent
+
+    async def sync_agent_statuses(self, session: AsyncSession) -> None:
+        """Synchronizes agent statuses to the database based on heartbeat thresholds."""
+        now = datetime.now(timezone.utc)
+        disconnect_threshold = now - timedelta(minutes=5)
+
+        stmt = select(Agent).where(
+            Agent.is_active.is_(True),
+            Agent.status == AgentStatus.ACTIVE.value
+        )
+        active_agents = (await session.execute(stmt)).scalars().all()
+
+        for ag in active_agents:
+            if ag.last_heartbeat:
+                hb = ag.last_heartbeat
+                if hb.tzinfo is None:
+                    hb = hb.replace(tzinfo=timezone.utc)
+                if hb < disconnect_threshold:
+                    ag.status = AgentStatus.DISCONNECTED.value
 
 
 _agent_service_instance: Optional[AgentService] = None

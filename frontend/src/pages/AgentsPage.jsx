@@ -36,13 +36,13 @@ export default function AgentsPage() {
     fetchAgents();
   }, []);
 
-  const handleDeactivate = async (agent) => {
-    if (!window.confirm(`Revoke authentication and deactivate Agent "${agent.name}"?`)) return;
+  const handleDelete = async (agent) => {
+    if (!window.confirm(`Are you sure you want to completely delete Agent "${agent.name}"?`)) return;
     try {
       await agentsApi.deactivateAgent(agent.id);
       fetchAgents();
     } catch (err) {
-      console.error('Failed to deactivate agent:', err);
+      console.error('Failed to delete agent:', err);
     }
   };
 
@@ -156,15 +156,13 @@ export default function AgentsPage() {
 
               {/* Actions */}
               <div className="flex justify-end pt-1">
-                {agent.is_active && (
-                  <button
-                    onClick={() => handleDeactivate(agent)}
-                    className="px-3 py-1.5 rounded bg-slate-900 hover:bg-red-950/80 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-800/50 transition-colors text-[11px] flex items-center space-x-1.5"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Deactivate</span>
-                  </button>
-                )}
+                <button
+                  onClick={() => handleDelete(agent)}
+                  className="px-3 py-1.5 rounded bg-slate-900 hover:bg-red-950/80 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-800/50 transition-colors text-[11px] flex items-center space-x-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
               </div>
             </div>
           ))}
