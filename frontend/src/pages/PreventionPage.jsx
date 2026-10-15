@@ -75,10 +75,10 @@ export default function PreventionPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white font-mono uppercase tracking-wider flex items-center space-x-2">
-            <ShieldCheck className="w-6 h-6 text-emerald-400" />
+            <ShieldCheck className="w-6 h-6 text-red-500" />
             <span>Firewall Mitigation & Containment</span>
           </h1>
-          <p className="text-xs text-slate-400 font-mono mt-1">
+          <p className="text-xs text-neutral-400 font-mono mt-1">
             Automated Linux iptables enforcement rules and target server dispatch queue
           </p>
         </div>
@@ -86,7 +86,7 @@ export default function PreventionPage() {
         <div className="flex items-center space-x-2 self-start sm:self-auto">
           <button
             onClick={() => subTab === 'blocked' ? fetchBlocked() : fetchCommands()}
-            className="p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-blue-400 flex items-center space-x-1.5 text-xs font-mono"
+            className="p-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:text-white flex items-center space-x-1.5 text-xs font-mono transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -94,7 +94,7 @@ export default function PreventionPage() {
 
           <button
             onClick={() => setIsBlockModalOpen(true)}
-            className="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold shadow-sm flex items-center space-x-1.5"
+            className="px-3 py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-mono text-xs font-bold shadow-md shadow-red-950/40 flex items-center space-x-1.5 transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Block IP Address</span>
@@ -103,13 +103,13 @@ export default function PreventionPage() {
       </div>
 
       {/* Sub Tabs */}
-      <div className="flex border-b border-slate-800 font-mono text-xs">
+      <div className="flex border-b border-neutral-800 font-mono text-xs">
         <button
           onClick={() => setSubTab('blocked')}
           className={`px-4 py-2.5 border-b-2 font-bold transition-all flex items-center space-x-2 ${
             subTab === 'blocked'
-              ? 'border-blue-400 text-blue-300 bg-blue-950/20'
-              : 'border-transparent text-slate-400 hover:text-white'
+              ? 'border-red-500 text-white bg-red-950/20'
+              : 'border-transparent text-neutral-400 hover:text-white'
           }`}
         >
           <ShieldAlert className="w-4 h-4" />
@@ -119,8 +119,8 @@ export default function PreventionPage() {
           onClick={() => setSubTab('commands')}
           className={`px-4 py-2.5 border-b-2 font-bold transition-all flex items-center space-x-2 ${
             subTab === 'commands'
-              ? 'border-blue-400 text-blue-300 bg-blue-950/20'
-              : 'border-transparent text-slate-400 hover:text-white'
+              ? 'border-red-500 text-white bg-red-950/20'
+              : 'border-transparent text-neutral-400 hover:text-white'
           }`}
         >
           <Terminal className="w-4 h-4" />
@@ -130,10 +130,10 @@ export default function PreventionPage() {
 
       {subTab === 'blocked' ? (
         /* Blocked IPs Table */
-        <div className="rounded-xl bg-slate-900/90 border border-slate-800 shadow-md overflow-hidden">
+        <div className="rounded-xl bg-neutral-900/90 border border-neutral-800 shadow-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-xs">
-              <thead className="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
+              <thead className="text-[11px] text-neutral-400 uppercase bg-neutral-950 border-b border-neutral-800">
                 <tr>
                   <th className="py-3 px-4">Blocked IP</th>
                   <th className="py-3 px-4">Reason / Threat</th>
@@ -145,31 +145,31 @@ export default function PreventionPage() {
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-neutral-800/60">
                 {blockedIps.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="py-8 text-center text-slate-400">
+                    <td colSpan="8" className="py-8 text-center text-neutral-400">
                       No blocked IP records in database.
                     </td>
                   </tr>
                 ) : (
                   blockedIps.map((record) => (
-                    <tr key={record.id} className="hover:bg-slate-900/40 transition-colors">
+                    <tr key={record.id} className="hover:bg-neutral-800/40 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-red-400">
                         {record.ip_address}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-300 max-w-xs truncate">
+                      <td className="py-3.5 px-4 text-neutral-300 max-w-xs truncate">
                         {record.reason}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-800 text-neutral-300">
                           {record.attack_type || 'MANUAL'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-neutral-400 whitespace-nowrap">
                         {new Date(record.blocked_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-neutral-400 whitespace-nowrap">
                         {record.expires_at 
                           ? new Date(record.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                           : 'Permanent'}
@@ -177,8 +177,8 @@ export default function PreventionPage() {
                       <td className="py-3.5 px-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           record.auto_blocked 
-                            ? 'bg-blue-950 text-blue-300 border border-blue-800' 
-                            : 'bg-slate-800 text-slate-400'
+                            ? 'bg-red-950/60 text-red-300 border border-red-800/50' 
+                            : 'bg-neutral-800 text-neutral-400'
                         }`}>
                           {record.auto_blocked ? 'AUTOMATED' : 'MANUAL'}
                         </span>
@@ -187,7 +187,7 @@ export default function PreventionPage() {
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           record.is_active 
                             ? 'bg-red-950 text-red-400 border border-red-800' 
-                            : 'bg-slate-800 text-slate-400'
+                            : 'bg-neutral-800 text-neutral-400'
                         }`}>
                           {record.is_active ? 'ACTIVE DROP' : 'UNBLOCKED'}
                         </span>
@@ -196,7 +196,7 @@ export default function PreventionPage() {
                         {record.is_active && (
                           <button
                             onClick={() => handleUnblock(record.ip_address)}
-                            className="px-2.5 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-red-400 border border-slate-700 transition-colors"
+                            className="px-2.5 py-1 text-[11px] rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-red-400 border border-neutral-700 transition-colors"
                           >
                             Unblock
                           </button>
@@ -213,15 +213,15 @@ export default function PreventionPage() {
         /* Agent Prevention Commands Table */
         <div className="space-y-4">
           <div className="flex items-center space-x-2 font-mono text-xs">
-            <span className="text-slate-400">Filter Status:</span>
+            <span className="text-neutral-400">Filter Status:</span>
             {['', 'PENDING', 'SENT', 'EXECUTED', 'FAILED'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-lg border ${
+                className={`px-3 py-1 rounded-lg border transition-all ${
                   statusFilter === st
-                    ? 'bg-blue-950 border-blue-500 text-blue-300 font-bold'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                    ? 'bg-red-950/60 border-red-500 text-white font-bold shadow-sm shadow-red-950/40'
+                    : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white'
                 }`}
               >
                 {st || 'ALL'}
@@ -229,10 +229,10 @@ export default function PreventionPage() {
             ))}
           </div>
 
-          <div className="rounded-xl bg-slate-900/90 border border-slate-800 shadow-md overflow-hidden">
+          <div className="rounded-xl bg-neutral-900/90 border border-neutral-800 shadow-md overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs">
-                <thead className="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
+                <thead className="text-[11px] text-neutral-400 uppercase bg-neutral-950 border-b border-neutral-800">
                   <tr>
                     <th className="py-3 px-4">Cmd ID</th>
                     <th className="py-3 px-4">Target IP</th>
@@ -243,45 +243,45 @@ export default function PreventionPage() {
                     <th className="py-3 px-4">Executed At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-neutral-800/60">
                   {commands.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="py-8 text-center text-slate-400">
+                      <td colSpan="7" className="py-8 text-center text-neutral-400">
                         No dispatched prevention commands recorded.
                       </td>
                     </tr>
                   ) : (
                     commands.map((cmd) => (
-                      <tr key={cmd.id} className="hover:bg-slate-900/40 transition-colors">
-                        <td className="py-3.5 px-4 text-slate-400 font-bold">#{cmd.id}</td>
+                      <tr key={cmd.id} className="hover:bg-neutral-800/40 transition-colors">
+                        <td className="py-3.5 px-4 text-neutral-400 font-bold">#{cmd.id}</td>
                         <td className="py-3.5 px-4 font-bold text-red-400">{cmd.target_ip}</td>
                         <td className="py-3.5 px-4">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-800 text-neutral-300">
                             {cmd.action}
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
-                          <code className="text-blue-300 bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[11px]">
+                          <code className="text-white bg-neutral-950 px-2 py-1 rounded border border-neutral-800 text-[11px]">
                             {cmd.rule_command}
                           </code>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300">
+                        <td className="py-3.5 px-4 text-neutral-300">
                           {cmd.agent_id ? `Agent #${cmd.agent_id}` : 'All Agents (Broadcast)'}
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             cmd.status === 'EXECUTED'
-                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                              ? 'bg-neutral-800 text-white border border-neutral-700'
                               : cmd.status === 'PENDING'
                               ? 'bg-amber-950 text-amber-400 border border-amber-800'
                               : cmd.status === 'SENT'
-                              ? 'bg-blue-950 text-blue-300 border border-blue-800'
+                              ? 'bg-neutral-800 text-neutral-300 border border-neutral-700'
                               : 'bg-red-950 text-red-400 border border-red-800'
                           }`}>
                             {cmd.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-neutral-400 whitespace-nowrap">
                           {cmd.executed_at ? new Date(cmd.executed_at).toLocaleTimeString() : '-'}
                         </td>
                       </tr>

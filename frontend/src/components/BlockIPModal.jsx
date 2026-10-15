@@ -35,8 +35,8 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
+      <div className="w-full max-w-md bg-neutral-900 border border-red-500/30 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-neutral-800 bg-neutral-950/80 flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-lg bg-red-950/60 border border-red-500/40 text-red-400">
               <ShieldAlert className="w-5 h-5" />
@@ -47,7 +47,7 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
           </div>
           <button 
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -62,7 +62,7 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
           )}
 
           <div>
-            <label className="block text-xs font-mono text-slate-300 font-semibold mb-1 uppercase">
+            <label className="block text-xs font-mono text-neutral-300 font-semibold mb-1 uppercase">
               Target IP Address
             </label>
             <input
@@ -71,12 +71,12 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
               placeholder="e.g. 198.51.100.42"
               value={ipAddress}
               onChange={(e) => setIpAddress(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-slate-300 font-semibold mb-1 uppercase">
+            <label className="block text-xs font-mono text-neutral-300 font-semibold mb-1 uppercase">
               Reason / Incident Note
             </label>
             <input
@@ -84,19 +84,19 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none transition-colors"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-mono text-slate-300 font-semibold mb-1 uppercase">
+              <label className="block text-xs font-mono text-neutral-300 font-semibold mb-1 uppercase">
                 Attack Category
               </label>
               <select
                 value={attackType}
                 onChange={(e) => setAttackType(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none"
+                className="w-full px-3 py-2.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none transition-colors"
               >
                 <option value="DoS">DoS</option>
                 <option value="PortScan">PortScan</option>
@@ -106,13 +106,13 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-slate-300 font-semibold mb-1 uppercase">
+              <label className="block text-xs font-mono text-neutral-300 font-semibold mb-1 uppercase">
                 Duration (Minutes)
               </label>
               <select
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none"
+                className="w-full px-3 py-2.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-sm font-mono focus:border-red-500 focus:outline-none transition-colors"
               >
                 <option value="15">15 Minutes</option>
                 <option value="30">30 Minutes</option>
@@ -123,18 +123,18 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
             </div>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-800">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-neutral-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-mono text-slate-400 hover:text-white"
+              className="px-4 py-2 text-xs font-mono text-neutral-400 hover:text-white transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-mono font-bold shadow-sm disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-mono font-bold shadow-md shadow-red-950/40 disabled:opacity-50 transition-all"
             >
               {isSubmitting ? 'Dispatching...' : 'Confirm Block'}
             </button>

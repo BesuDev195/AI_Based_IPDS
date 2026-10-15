@@ -81,57 +81,57 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 pb-12">
       <div className="flex items-center space-x-3 mb-6">
-        <div className="p-2.5 bg-blue-950/60 text-blue-400 rounded-xl border border-blue-500/30">
+        <div className="p-2.5 bg-red-950/40 text-red-500 rounded-xl border border-red-500/30 shadow-md shadow-red-950/30">
           <User className="w-6 h-6" />
         </div>
         <div>
           <h2 className="text-xl font-bold font-mono text-white tracking-wider">PROFILE SETTINGS</h2>
-          <p className="text-sm text-slate-400">Manage your account and system access</p>
+          <p className="text-sm text-neutral-400">Manage your account and system access</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Profile Update Form */}
-        <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-6 shadow-md">
+        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 shadow-md">
           <div className="flex items-center space-x-2 mb-6">
-            <Mail className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-md font-bold text-slate-200 font-mono">Personal Details</h3>
+            <Mail className="w-5 h-5 text-red-400" />
+            <h3 className="text-md font-bold text-neutral-200 font-mono">Personal Details</h3>
           </div>
           
           {profileMessage && (
             <div className={`p-3 mb-4 rounded-lg text-xs font-mono flex items-center space-x-2 ${
-              profileMessage.type === 'success' ? 'bg-emerald-950/50 text-emerald-400 border border-emerald-800' : 'bg-red-950/50 text-red-400 border border-red-800'
+              profileMessage.type === 'success' ? 'bg-neutral-800 text-white border border-neutral-700' : 'bg-red-950/60 text-red-300 border border-red-800'
             }`}>
-              {profileMessage.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              {profileMessage.type === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
               <span>{profileMessage.text}</span>
             </div>
           )}
 
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Username</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Username</label>
               <input
                 type="text"
                 value={profileUsername}
                 onChange={(e) => setProfileUsername(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Email Address</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Email Address</label>
               <input
                 type="email"
                 value={profileEmail}
                 onChange={(e) => setProfileEmail(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={isUpdatingProfile}
-              className="mt-2 w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
+              className="mt-2 w-full py-2.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold rounded-lg shadow-md shadow-red-950/40 flex items-center justify-center space-x-2 transition-all disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{isUpdatingProfile ? 'Updating...' : 'Save Profile'}</span>
@@ -140,49 +140,49 @@ export default function ProfilePage() {
         </div>
 
         {/* Password Change Form */}
-        <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-6 shadow-md">
+        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 shadow-md">
           <div className="flex items-center space-x-2 mb-6">
-            <Lock className="w-5 h-5 text-amber-400" />
-            <h3 className="text-md font-bold text-slate-200 font-mono">Change Password</h3>
+            <Lock className="w-5 h-5 text-neutral-300" />
+            <h3 className="text-md font-bold text-neutral-200 font-mono">Change Password</h3>
           </div>
           
           {passwordMessage && (
             <div className={`p-3 mb-4 rounded-lg text-xs font-mono flex items-center space-x-2 ${
-              passwordMessage.type === 'success' ? 'bg-emerald-950/50 text-emerald-400 border border-emerald-800' : 'bg-red-950/50 text-red-400 border border-red-800'
+              passwordMessage.type === 'success' ? 'bg-neutral-800 text-white border border-neutral-700' : 'bg-red-950/60 text-red-300 border border-red-800'
             }`}>
-              {passwordMessage.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              {passwordMessage.type === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
               <span>{passwordMessage.text}</span>
             </div>
           )}
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Current Password</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Current Password</label>
               <input
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">New Password</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">New Password</label>
               <input
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
                 minLength={8}
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="mt-2 w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
+              className="mt-2 w-full py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white font-semibold rounded-lg border border-neutral-700 flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 text-red-400" />
               <span>{isChangingPassword ? 'Changing...' : 'Update Password'}</span>
             </button>
           </form>
@@ -191,59 +191,59 @@ export default function ProfilePage() {
 
       {/* Add User Section (Sysadmin only) */}
       {user?.role === 'SYSADMIN' && (
-        <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-6 shadow-md mt-6">
+        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 shadow-md mt-6">
           <div className="flex items-center space-x-2 mb-6">
-            <UserPlus className="w-5 h-5 text-emerald-400" />
-            <h3 className="text-md font-bold text-slate-200 font-mono">Create New User</h3>
+            <UserPlus className="w-5 h-5 text-red-500" />
+            <h3 className="text-md font-bold text-neutral-200 font-mono">Create New User</h3>
           </div>
           
           {addUserMessage && (
             <div className={`p-3 mb-4 rounded-lg text-xs font-mono flex items-center space-x-2 ${
-              addUserMessage.type === 'success' ? 'bg-emerald-950/50 text-emerald-400 border border-emerald-800' : 'bg-red-950/50 text-red-400 border border-red-800'
+              addUserMessage.type === 'success' ? 'bg-neutral-800 text-white border border-neutral-700' : 'bg-red-950/60 text-red-300 border border-red-800'
             }`}>
-              {addUserMessage.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              {addUserMessage.type === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
               <span>{addUserMessage.text}</span>
             </div>
           )}
 
           <form onSubmit={handleAddUser} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Username</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Username</label>
               <input
                 type="text"
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-emerald-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Email Address</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Email Address</label>
               <input
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-emerald-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Password</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Password</label>
               <input
                 type="password"
                 value={newUserPassword}
                 onChange={(e) => setNewUserPassword(e.target.value)}
                 required
                 minLength={8}
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-emerald-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 font-semibold mb-1 uppercase">Role</label>
+              <label className="block text-xs text-neutral-400 font-semibold mb-1 uppercase">Role</label>
               <select
                 value={newUserRole}
                 onChange={(e) => setNewUserRole(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:border-emerald-500 focus:outline-none transition-colors"
+                className="w-full bg-neutral-950 border border-neutral-700 text-white rounded-lg px-4 py-2.5 focus:border-red-500 focus:outline-none transition-colors"
               >
                 <option value="ANALYST">ANALYST</option>
                 <option value="SYSADMIN">SYSADMIN</option>
@@ -253,7 +253,7 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={isAddingUser}
-                className="mt-2 w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
+                className="mt-2 w-full py-2.5 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-semibold rounded-lg shadow-md shadow-red-950/40 flex items-center justify-center space-x-2 transition-all disabled:opacity-50"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{isAddingUser ? 'Creating...' : 'Create Account'}</span>

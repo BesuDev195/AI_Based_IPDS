@@ -32,9 +32,9 @@ function MainApp() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-cyber-dark flex flex-col items-center justify-center space-y-4 font-mono text-blue-400">
-        <div className="w-12 h-12 border-4 border-blue-500/20 border-t-cyan-400 rounded-full animate-spin shadow-sm" />
-        <span className="text-sm tracking-wider">INITIALIZING RED CLOUD - NIPDS TELEMETRY...</span>
+      <div className="min-h-screen bg-cyber-dark flex flex-col items-center justify-center space-y-4 font-mono text-red-500">
+        <div className="w-12 h-12 border-4 border-red-500/20 border-t-red-500 rounded-full animate-spin shadow-lg shadow-red-950/50" />
+        <span className="text-sm tracking-wider text-neutral-300 font-semibold">INITIALIZING RED CLOUD - NIPDS TELEMETRY...</span>
       </div>
     );
   }
@@ -44,7 +44,7 @@ function MainApp() {
   }
 
   return (
-    <div className="min-h-screen bg-cyber-dark text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-cyber-dark text-neutral-100 flex flex-col font-sans">
       {/* Top Navbar */}
       <Navbar
         onRefresh={handleRefresh}

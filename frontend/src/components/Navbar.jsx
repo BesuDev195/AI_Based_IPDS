@@ -45,10 +45,10 @@ export default function Navbar({ onRefresh, autoPoll, setAutoPoll }) {
   const isFallbackML = health?.machine_learning?.is_fallback_mode;
 
   return (
-    <header className="h-16 border-b border-slate-800/80 bg-cyber-dark/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 lg:px-6">
+    <header className="h-16 border-b border-neutral-800 bg-cyber-dark/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 lg:px-6">
       {/* Brand & SOC Identity */}
       <div className="flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-blue-950/60 border border-blue-500/40 shadow-sm overflow-hidden p-1">
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-red-950/40 border border-red-500/40 shadow-sm shadow-red-950/40 overflow-hidden p-1">
           <img src={redCloudImg} alt="Red Cloud Logo" className="w-full h-full object-contain" />
         </div>
         <div>
@@ -58,13 +58,11 @@ export default function Navbar({ onRefresh, autoPoll, setAutoPoll }) {
             </span>
 
           </div>
-          <p className="text-[11px] text-slate-400 font-mono hidden sm:block">
+          <p className="text-[11px] text-neutral-400 font-mono hidden sm:block">
             Intrusion Detection & Autonomous Prevention
           </p>
         </div>
       </div>
-
-
 
       {/* Action Controls & User Profile */}
       <div className="flex items-center space-x-3">
@@ -73,35 +71,33 @@ export default function Navbar({ onRefresh, autoPoll, setAutoPoll }) {
           onClick={() => setAutoPoll(!autoPoll)}
           className={`flex items-center space-x-1 px-2.5 py-1 text-xs rounded-md border font-mono transition-colors ${
             autoPoll 
-              ? 'bg-blue-950/60 border-blue-500/50 text-blue-300 shadow-sm' 
-              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+              ? 'bg-red-950/50 border-red-500/50 text-white shadow-sm shadow-red-950/40' 
+              : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white'
           }`}
           title="Auto-refresh telemetry every 5 seconds"
         >
-          <Radio className={`w-3.5 h-3.5 ${autoPoll ? 'text-blue-400 animate-pulse' : ''}`} />
+          <Radio className={`w-3.5 h-3.5 ${autoPoll ? 'text-red-500 animate-pulse' : 'text-neutral-500'}`} />
           <span className="hidden sm:inline">LIVE</span>
         </button>
 
         {/* Manual Refresh */}
         <button
           onClick={onRefresh}
-          className="p-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300 hover:text-blue-400 hover:border-blue-500/40 transition-colors"
+          className="p-1.5 rounded-md bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 transition-colors"
           title="Refresh All Data"
         >
           <RefreshCw className="w-4 h-4" />
         </button>
 
-
-
         {/* User Info & Logout */}
-        <div className="flex items-center space-x-2 pl-2 border-l border-slate-800">
+        <div className="flex items-center space-x-2 pl-2 border-l border-neutral-800">
           <div className="hidden lg:block text-right">
             <div className="text-xs font-semibold text-white font-mono">{user?.username}</div>
-            <div className="text-[10px] text-blue-400 font-mono">{user?.role}</div>
+            <div className="text-[10px] text-red-400 font-mono font-semibold">{user?.role}</div>
           </div>
           <button
             onClick={logout}
-            className="p-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400 hover:text-red-400 hover:border-red-900 transition-colors"
+            className="p-1.5 rounded-md bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-red-400 hover:border-red-800 transition-colors"
             title="Logout Session"
           >
             <LogOut className="w-4 h-4" />

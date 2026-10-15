@@ -90,7 +90,7 @@ export default function AlertsPage({ setActiveTab }) {
         <button
           onClick={fetchAlerts}
           disabled={isLoading}
-          className="p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-blue-400 flex items-center space-x-1.5 text-xs font-mono self-start sm:self-auto"
+          className="p-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:text-white flex items-center space-x-1.5 text-xs font-mono self-start sm:self-auto transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -98,17 +98,17 @@ export default function AlertsPage({ setActiveTab }) {
       </div>
 
       {/* Filters Bar */}
-      <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-3 font-mono text-xs">
+      <div className="p-4 rounded-xl bg-neutral-900/90 border border-neutral-800 flex flex-wrap items-center gap-3 font-mono text-xs">
         {/* Status Filter */}
         <div className="flex items-center space-x-1.5">
-          <span className="text-slate-400">Resolution:</span>
+          <span className="text-neutral-400">Resolution:</span>
           <select
             value={resolvedFilter}
             onChange={(e) => {
               setResolvedFilter(e.target.value);
               setPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none"
+            className="px-2.5 py-1.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white focus:border-red-500 focus:outline-none"
           >
             <option value="unresolved">Unresolved Only</option>
             <option value="resolved">Resolved Only</option>
@@ -118,14 +118,14 @@ export default function AlertsPage({ setActiveTab }) {
 
         {/* Attack Type Filter */}
         <div className="flex items-center space-x-1.5">
-          <span className="text-slate-400">Type:</span>
+          <span className="text-neutral-400">Type:</span>
           <select
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
               setPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none"
+            className="px-2.5 py-1.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white focus:border-red-500 focus:outline-none"
           >
             <option value="">All Types</option>
             <option value="DoS">DoS</option>
@@ -134,14 +134,14 @@ export default function AlertsPage({ setActiveTab }) {
 
         {/* Severity Filter */}
         <div className="flex items-center space-x-1.5">
-          <span className="text-slate-400">Severity:</span>
+          <span className="text-neutral-400">Severity:</span>
           <select
             value={severityFilter}
             onChange={(e) => {
               setSeverityFilter(e.target.value);
               setPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none"
+            className="px-2.5 py-1.5 rounded-lg bg-neutral-950 border border-neutral-700 text-white focus:border-red-500 focus:outline-none"
           >
             <option value="">All Severities</option>
             <option value="CRITICAL">CRITICAL</option>
@@ -151,16 +151,16 @@ export default function AlertsPage({ setActiveTab }) {
           </select>
         </div>
 
-        <div className="ml-auto text-slate-400">
-          Total Alerts: <span className="text-blue-400 font-bold">{total}</span>
+        <div className="ml-auto text-neutral-400">
+          Total Alerts: <span className="text-red-400 font-bold">{total}</span>
         </div>
       </div>
 
       {/* Alerts Table */}
-      <div className="rounded-xl bg-slate-900/90 border border-slate-800 shadow-md overflow-hidden">
+      <div className="rounded-xl bg-neutral-900/90 border border-neutral-800 shadow-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
-            <thead className="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
+            <thead className="text-[11px] text-neutral-400 uppercase bg-neutral-950 border-b border-neutral-800">
               <tr>
                 <th className="py-3 px-4">Alert ID</th>
                 <th className="py-3 px-4">Created At</th>
@@ -173,29 +173,29 @@ export default function AlertsPage({ setActiveTab }) {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-neutral-800/60">
               {isLoading ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-400">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400" />
+                  <td colSpan="9" className="py-8 text-center text-neutral-400">
+                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-red-500" />
                     <span>Loading security incident alerts...</span>
                   </td>
                 </tr>
               ) : alerts.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-400">
+                  <td colSpan="9" className="py-8 text-center text-neutral-400">
                     No incident alerts found matching criteria.
                   </td>
                 </tr>
               ) : (
                 alerts.map((alert) => (
-                  <tr key={alert.id} className="hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-slate-400">#{alert.id}</td>
-                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">
+                  <tr key={alert.id} className="hover:bg-neutral-800/40 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-neutral-400">#{alert.id}</td>
+                    <td className="py-3.5 px-4 text-neutral-400 whitespace-nowrap">
                       {new Date(alert.created_at).toLocaleString()}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-red-400">{alert.attack_type}</td>
-                    <td className="py-3.5 px-4 font-semibold text-blue-300">
+                    <td className="py-3.5 px-4 font-semibold text-neutral-200">
                       {alert.source_ip}
                     </td>
                     <td className="py-3.5 px-4">
@@ -207,19 +207,19 @@ export default function AlertsPage({ setActiveTab }) {
                         {alert.severity}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-300">
+                    <td className="py-3.5 px-4 text-neutral-300">
                       {(alert.confidence * 100).toFixed(1)}%
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-800 text-neutral-300">
                         {alert.action_taken}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         alert.is_resolved 
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' 
-                          : 'bg-amber-950 text-amber-400 border border-amber-800'
+                          ? 'bg-neutral-800 text-neutral-300 border border-neutral-700' 
+                          : 'bg-red-950 text-red-400 border border-red-800'
                       }`}>
                         {alert.is_resolved ? 'RESOLVED' : 'ACTIVE'}
                       </span>
@@ -230,7 +230,7 @@ export default function AlertsPage({ setActiveTab }) {
                           setEditingAlert(alert);
                           setNotes(alert.description || '');
                         }}
-                        className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-blue-400"
+                        className="p-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
                         title="Edit Analyst Notes"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -239,8 +239,8 @@ export default function AlertsPage({ setActiveTab }) {
                         onClick={() => handleToggleResolve(alert)}
                         className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
                           alert.is_resolved
-                            ? 'bg-slate-800 text-slate-400 hover:text-amber-400'
-                            : 'bg-emerald-950 text-emerald-300 border border-emerald-700 hover:bg-emerald-900'
+                            ? 'bg-neutral-800 text-neutral-400 hover:text-white'
+                            : 'bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-700'
                         }`}
                       >
                         {alert.is_resolved ? 'Reopen' : 'Resolve'}
@@ -257,12 +257,12 @@ export default function AlertsPage({ setActiveTab }) {
       {/* Edit Notes Modal */}
       {editingAlert && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 font-mono text-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="w-full max-w-md bg-neutral-900 border border-neutral-700 rounded-2xl shadow-2xl p-6 font-mono text-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
               <h3 className="text-sm font-bold text-white uppercase">
                 Analyst Incident Notes (Alert #{editingAlert.id})
               </h3>
-              <button onClick={() => setEditingAlert(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setEditingAlert(null)} className="text-neutral-400 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -272,19 +272,19 @@ export default function AlertsPage({ setActiveTab }) {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Enter investigation details, mitigation notes, or false-positive analysis..."
-                className="w-full p-3 rounded-lg bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                className="w-full p-3 rounded-lg bg-neutral-950 border border-neutral-700 text-white placeholder-neutral-500 focus:border-red-500 focus:outline-none"
               />
               <div className="flex justify-end space-x-2">
                 <button
                   type="button"
                   onClick={() => setEditingAlert(null)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+                  className="px-4 py-2 rounded-lg bg-neutral-800 text-neutral-400 hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold"
+                  className="px-4 py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold shadow-md shadow-red-950/40 transition-all"
                 >
                   Save Notes
                 </button>

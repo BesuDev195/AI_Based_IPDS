@@ -82,26 +82,26 @@ export default function LoginPage() {
 
   const inputBorderClass = error
     ? 'border-red-500/70 focus:border-red-400'
-    : 'border-slate-700 focus:border-blue-500';
+    : 'border-neutral-700 focus:border-red-500';
 
   return (
     <div className="relative min-h-screen bg-cyber-dark flex items-center justify-center p-4 overflow-hidden">
       {/* Blurred Background Image */}
       <div 
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-20 blur-sm"
+        className="absolute inset-0 z-0 bg-cover bg-center opacity-15 blur-sm"
         style={{ backgroundImage: `url(${redCloudImg})` }}
       />
       
-      <div className="relative z-10 w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-blue-500/30 rounded-2xl shadow-2xl p-8 space-y-6">
+      <div className="relative z-10 w-full max-w-md bg-neutral-900/90 backdrop-blur-xl border border-neutral-800 hover:border-red-500/30 rounded-2xl shadow-2xl p-8 space-y-6 transition-colors">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-950/80 border border-blue-500/50 shadow-sm mb-2 overflow-hidden p-1.5">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-950/40 border border-red-500/40 shadow-lg shadow-red-950/40 mb-2 overflow-hidden p-1.5">
             <img src={redCloudImg} alt="Red Cloud Logo" className="w-full h-full object-contain animate-pulse" />
           </div>
           <h1 className="text-2xl font-extrabold text-white font-mono tracking-wider">
             Red Cloud - NIPDS
           </h1>
-          <p className="text-xs text-slate-400 font-mono">
+          <p className="text-xs text-neutral-400 font-mono">
             Autonomous Intrusion Detection & Prevention Intelligence
           </p>
         </div>
@@ -131,35 +131,35 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
           <div>
-            <label className="block text-slate-400 font-semibold mb-1.5 uppercase">
+            <label className="block text-neutral-300 font-semibold mb-1.5 uppercase">
               Username or Email
             </label>
             <div className="relative">
-              <User className={`w-4 h-4 absolute left-3 top-3 ${error ? 'text-red-400/70' : 'text-slate-500'}`} />
+              <User className={`w-4 h-4 absolute left-3 top-3 ${error ? 'text-red-400/70' : 'text-neutral-500'}`} />
               <input
                 type="text"
                 required
                 value={identifier}
                 onChange={handleIdentifierChange}
                 placeholder="Enter username or email"
-                className={`w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 ${inputBorderClass} border text-white placeholder-slate-600 focus:outline-none transition-colors`}
+                className={`w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-neutral-950 ${inputBorderClass} border text-white placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-red-500/50 transition-colors`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-400 font-semibold mb-1.5 uppercase">
+            <label className="block text-neutral-300 font-semibold mb-1.5 uppercase">
               Administrator Password
             </label>
             <div className="relative">
-              <Lock className={`w-4 h-4 absolute left-3 top-3 ${error ? 'text-red-400/70' : 'text-slate-500'}`} />
+              <Lock className={`w-4 h-4 absolute left-3 top-3 ${error ? 'text-red-400/70' : 'text-neutral-500'}`} />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={handlePasswordChange}
                 placeholder="••••••••••••"
-                className={`w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-slate-950 ${inputBorderClass} border text-white placeholder-slate-600 focus:outline-none transition-colors`}
+                className={`w-full pl-9 pr-3.5 py-2.5 rounded-lg bg-neutral-950 ${inputBorderClass} border text-white placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-red-500/50 transition-colors`}
               />
             </div>
           </div>
@@ -167,7 +167,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold tracking-wide shadow-sm flex items-center justify-center space-x-2 disabled:opacity-50 transition-all text-sm"
+            className="w-full py-3 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold tracking-wide shadow-lg shadow-red-950/60 flex items-center justify-center space-x-2 disabled:opacity-50 transition-all text-sm"
           >
             {isLoading ? (
               <>

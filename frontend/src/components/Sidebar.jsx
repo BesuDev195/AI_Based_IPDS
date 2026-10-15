@@ -23,10 +23,10 @@ export default function Sidebar({ activeTab, setActiveTab }) {
   ];
 
   return (
-    <aside className="w-64 border-r border-slate-800/80 bg-cyber-dark/80 backdrop-blur-md flex flex-col justify-between p-4 hidden md:flex">
+    <aside className="w-64 border-r border-neutral-800 bg-cyber-dark/90 backdrop-blur-md flex flex-col justify-between p-4 hidden md:flex">
       <div className="space-y-6">
         <div>
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 font-mono">
+          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider px-3 font-mono">
             Navigation
           </span>
           <nav className="mt-2 space-y-1">
@@ -39,16 +39,16 @@ export default function Sidebar({ activeTab, setActiveTab }) {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-blue-950/50 text-blue-300 border border-blue-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
+                      ? 'bg-red-950/40 text-white border border-red-500/40 shadow-sm shadow-red-950/40 font-semibold'
+                      : 'text-neutral-400 hover:text-white hover:bg-neutral-900/60'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-red-500' : 'text-neutral-400'}`} />
                     <span>{item.label}</span>
                   </div>
                   {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-sm" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-sm shadow-red-500/60" />
                   )}
                 </button>
               );
