@@ -1,9 +1,15 @@
 pandas
 numpy
-scikit-learn
+scikit-learn>=1.3
 joblib
 pyarrow
 fastparquet
 jupyter
 matplotlib
 seaborn
+imbalanced-learn
+xgboost
+lightgbm
+shap
+umap-learn
+scipy

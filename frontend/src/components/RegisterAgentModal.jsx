@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Server, Copy, Check, KeyRound, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Server, Copy, Check, KeyRound, AlertCircle, Plus } from 'lucide-react';
 import { agentsApi } from '../api';
 
 export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
@@ -11,7 +11,29 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
 
+  const resetForm = () => {
+    setName('');
+    setIpAddress('');
+    setHostname('');
+    setIsSubmitting(false);
+    setCreatedAgent(null);
+    setCopied(false);
+    setError(null);
+  };
+
+  // Reset form whenever the modal opens
+  useEffect(() => {
+    if (isOpen) {
+      resetForm();
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,7 +76,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
             </h2>
           </div>
           <button 
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -100,10 +122,19 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
                 </p>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end space-x-2 pt-2">
                 <button
-                  onClick={onClose}
-                  className="px-5 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-mono font-bold transition-colors"
+                  type="button"
+                  onClick={resetForm}
+                  className="px-4 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white text-xs font-mono font-semibold transition-colors flex items-center space-x-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Enroll Another</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="px-5 py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-mono font-bold shadow-md shadow-red-950/40 transition-all"
                 >
                   Done
                 </button>
@@ -162,7 +193,7 @@ export default function RegisterAgentModal({ isOpen, onClose, onRegistered }) {
               <div className="flex justify-end space-x-2 pt-3 border-t border-neutral-800">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="px-4 py-2 text-xs font-mono text-neutral-400 hover:text-white transition-colors"
                 >
                   Cancel

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, AlertTriangle, CheckCircle } from 'lucide-react';
 import { preventionApi } from '../api';
 
@@ -9,6 +9,17 @@ export default function BlockIPModal({ isOpen, onClose, onBlocked }) {
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIpAddress('');
+      setReason('Manual SOC containment');
+      setAttackType('DoS');
+      setDurationMinutes(60);
+      setIsSubmitting(false);
+      setError(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -1,11 +1,19 @@
 """Network intrusion detection and traffic analysis endpoints.
 """
 
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_db, verify_api_key, get_detection_service, get_current_user, verify_agent_key, get_agent_service
+from app.api.deps import (
+    get_db, 
+    verify_api_key, 
+    get_detection_service, 
+    get_current_user, 
+    verify_agent_key, 
+    verify_agent_or_user,
+    get_agent_service
+)
 from app.models.network_log import NetworkLog
 from app.schemas.common import PaginatedResponse
 from app.schemas.detection import (
@@ -29,20 +37,22 @@ router = APIRouter()
 async def analyze_traffic_event(
     payload: DetectionRequest,
     db: AsyncSession = Depends(get_db),
-    agent=Depends(verify_agent_key),
+    auth_entity: Dict[str, Any] = Depends(verify_agent_or_user),
     detection_service: DetectionService = Depends(get_detection_service),
-    agent_service=Depends(get_agent_service)
 ) -> DetectionResponse:
     """Ingests a network flow/traffic event, extracts features, performs ML prediction,
 
     logs the event to the database, and optionally triggers IP blocking if an attack is identified.
+    Accepts requests from both enrolled sensor agents (via X-Agent-Key) and SOC users (via JWT token).
     """
-    await agent_service.record_heartbeat(db, agent)
+    agent = auth_entity.get("agent")
+    agent_id = agent.id if agent else None
+
     return await detection_service.analyze_event(
         session=db,
         traffic=payload.traffic_data,
         auto_prevent=payload.auto_prevent,
-        agent_id=agent.id
+        agent_id=agent_id
     )
 
 
@@ -55,17 +65,20 @@ async def analyze_traffic_event(
 async def batch_analyze_traffic(
     payload: BatchDetectionRequest,
     db: AsyncSession = Depends(get_db),
-    agent=Depends(verify_agent_key),
+    auth_entity: Dict[str, Any] = Depends(verify_agent_or_user),
     detection_service: DetectionService = Depends(get_detection_service),
-    agent_service=Depends(get_agent_service)
 ) -> BatchDetectionResponse:
-    """Batch processes multiple network flow events sequentially or in bulk."""
-    await agent_service.record_heartbeat(db, agent)
+    """Batch processes multiple network flow events sequentially or in bulk.
+    Accepts requests from both enrolled sensor agents (via X-Agent-Key) and SOC users (via JWT token).
+    """
+    agent = auth_entity.get("agent")
+    agent_id = agent.id if agent else None
+
     return await detection_service.analyze_batch(
         session=db,
         events=payload.events,
         auto_prevent=payload.auto_prevent,
-        agent_id=agent.id
+        agent_id=agent_id
     )
 
 

@@ -295,11 +295,13 @@ export default function PreventionPage() {
       )}
 
       {/* Manual Block Modal */}
-      <BlockIPModal
-        isOpen={isBlockModalOpen}
-        onClose={() => setIsBlockModalOpen(false)}
-        onBlocked={fetchBlocked}
-      />
+      {isBlockModalOpen && (
+        <BlockIPModal
+          isOpen={isBlockModalOpen}
+          onClose={() => setIsBlockModalOpen(false)}
+          onBlocked={fetchBlocked}
+        />
+      )}
     </div>
   );
 }
