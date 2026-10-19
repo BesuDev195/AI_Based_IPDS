@@ -17,7 +17,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
     { id: 'logs', label: 'Traffic Flows', icon: Network },
     { id: 'alerts', label: 'Incident Alerts', icon: AlertTriangle, badge: true },
     { id: 'prevention', label: 'Firewall Mitigation', icon: ShieldCheck },
-    { id: 'agents', label: 'Agent Servers', icon: Server },
+    { id: 'agents', label: 'Agent Devices', icon: Server },
     { id: 'test', label: 'Flow Inspector', icon: Crosshair },
     { id: 'profile', label: 'Profile Settings', icon: User },
   ];

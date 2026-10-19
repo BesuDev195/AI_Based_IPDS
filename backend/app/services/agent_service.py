@@ -4,6 +4,7 @@ Manages agent registration, authentication key verification, heartbeat tracking,
 and agent system health telemetry.
 """
 
+import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Tuple, Dict, Any
 from sqlalchemy import select, func, update
@@ -13,6 +14,8 @@ from app.core.logging import logger
 from app.core.security import generate_agent_credentials, hash_agent_key
 from app.models.agent import Agent
 from app.schemas.common import AgentStatus
+from app.core.ping import ping_host
+from app.config import settings
 
 
 class AgentService:
@@ -26,7 +29,7 @@ class AgentService:
         hostname: Optional[str] = None,
         system_info: Optional[Dict[str, Any]] = None
     ) -> Tuple[Agent, str]:
-        """Registers a new IPDS Agent, generating a secure API key.
+        """Registers a new IPDS Agent, testing ping reachability and generating a secure API key.
         
         Returns:
             Tuple[Agent record, plaintext_api_key]
@@ -35,14 +38,19 @@ class AgentService:
         key_hash = hash_agent_key(plaintext_key)
 
         now = datetime.now(timezone.utc)
+        
+        # Check target IP reachability via ICMP ping
+        is_reachable = await ping_host(ip_address.strip(), timeout_seconds=settings.AGENT_PING_TIMEOUT_SECONDS)
+        initial_status = AgentStatus.ACTIVE.value if is_reachable else AgentStatus.OFF.value
+
         agent = Agent(
             agent_uuid=agent_uuid,
             name=name.strip(),
             hostname=hostname.strip() if hostname else None,
             ip_address=ip_address.strip(),
             api_key_hash=key_hash,
-            status=AgentStatus.ACTIVE.value,
-            last_heartbeat=now,
+            status=initial_status,
+            last_heartbeat=now if is_reachable else None,
             system_info=system_info,
             is_active=True
         )
@@ -51,7 +59,10 @@ class AgentService:
         await session.commit()
         await session.refresh(agent)
 
-        logger.info(f"Registered new IPDS Agent '{name}' ({agent_uuid}) from {ip_address}")
+        logger.info(
+            f"Registered new IPDS Agent '{name}' ({agent_uuid}) at {ip_address} "
+            f"[Ping reachable: {is_reachable} -> status: {initial_status}]"
+        )
         return agent, plaintext_key
 
     async def authenticate_agent(
@@ -130,9 +141,11 @@ class AgentService:
         if not agent:
             raise EntityNotFoundError(f"Agent with ID {agent_id} not found.")
 
+        agent.is_active = False
+        agent.status = AgentStatus.OFF.value
         await session.delete(agent)
         await session.commit()
-        logger.info(f"Deleted agent #{agent_id} ({agent.name})")
+        logger.info(f"Deactivated agent #{agent_id} ({agent.name})")
         return agent
 
     async def sync_agent_statuses(self, session: AsyncSession) -> None:
@@ -153,6 +166,56 @@ class AgentService:
                     hb = hb.replace(tzinfo=timezone.utc)
                 if hb < disconnect_threshold:
                     ag.status = AgentStatus.DISCONNECTED.value
+
+    async def ping_agent(self, session: AsyncSession, agent_id: int) -> Tuple[Agent, bool]:
+        """Pings a specific agent's IP address and updates its status to ACTIVE or OFF."""
+        agent = await self.get_agent_by_id(session, agent_id)
+        if not agent:
+            raise EntityNotFoundError(f"Agent with ID {agent_id} not found.")
+
+        is_reachable = await ping_host(agent.ip_address, timeout_seconds=settings.AGENT_PING_TIMEOUT_SECONDS)
+        new_status = AgentStatus.ACTIVE.value if is_reachable else AgentStatus.OFF.value
+
+        agent.status = new_status
+        if is_reachable:
+            agent.last_heartbeat = datetime.now(timezone.utc)
+
+        await session.commit()
+        await session.refresh(agent)
+        logger.info(f"Ping checked Agent #{agent_id} ({agent.name} - {agent.ip_address}): reachable={is_reachable} -> status={new_status}")
+        return agent, is_reachable
+
+    async def ping_all_agents(self, session: AsyncSession) -> Dict[str, Any]:
+        """Concurrently pings all enrolled target agent devices (servers, PCs, etc.) and updates their statuses."""
+        stmt = select(Agent).where(Agent.is_active.is_(True))
+        agents = list((await session.execute(stmt)).scalars().all())
+
+        if not agents:
+            return {"total": 0, "active": 0, "off": 0}
+
+        async def check_single(ag: Agent) -> bool:
+            try:
+                reachable = await ping_host(ag.ip_address, timeout_seconds=settings.AGENT_PING_TIMEOUT_SECONDS)
+                new_status = AgentStatus.ACTIVE.value if reachable else AgentStatus.OFF.value
+                ag.status = new_status
+                if reachable:
+                    ag.last_heartbeat = datetime.now(timezone.utc)
+                return reachable
+            except Exception as exc:
+                logger.debug(f"Error pinging agent #{ag.id} ({ag.ip_address}): {exc}")
+                ag.status = AgentStatus.OFF.value
+                return False
+
+        results = await asyncio.gather(*(check_single(ag) for ag in agents))
+        await session.commit()
+
+        active_count = sum(1 for r in results if r is True)
+        off_count = len(agents) - active_count
+        return {
+            "total": len(agents),
+            "active": active_count,
+            "off": off_count
+        }
 
 
 _agent_service_instance: Optional[AgentService] = None

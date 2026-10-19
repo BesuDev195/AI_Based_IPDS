@@ -9,7 +9,8 @@ import {
   Clock, 
   AlertCircle,
   Copy,
-  Check
+  Check,
+  Radio
 } from 'lucide-react';
 import { agentsApi } from '../api';
 import RegisterAgentModal from '../components/RegisterAgentModal';
@@ -17,30 +18,61 @@ import RegisterAgentModal from '../components/RegisterAgentModal';
 export default function AgentsPage() {
   const [agents, setAgents] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPingingAll, setIsPingingAll] = useState(false);
+  const [pingingId, setPingingId] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
-  const fetchAgents = async () => {
-    setIsLoading(true);
+  const fetchAgents = async (showLoading = true) => {
+    if (showLoading) setIsLoading(true);
     try {
       const data = await agentsApi.getAgents({ page: 1, page_size: 50 });
       setAgents(data.items || []);
     } catch (err) {
       console.error('Failed to load agents:', err);
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAgents();
+    fetchAgents(true);
+    // Background polling every 20 seconds to reflect periodic backend ping status
+    const interval = setInterval(() => {
+      fetchAgents(false);
+    }, 20000);
+    return () => clearInterval(interval);
   }, []);
+
+  const handlePingAll = async () => {
+    setIsPingingAll(true);
+    try {
+      await agentsApi.pingAllAgents();
+      await fetchAgents(false);
+    } catch (err) {
+      console.error('Failed to ping all agents:', err);
+    } finally {
+      setIsPingingAll(false);
+    }
+  };
+
+  const handlePingSingle = async (agentId) => {
+    setPingingId(agentId);
+    try {
+      const updated = await agentsApi.pingAgent(agentId);
+      setAgents((prev) => prev.map((ag) => (ag.id === agentId ? updated : ag)));
+    } catch (err) {
+      console.error(`Failed to ping agent #${agentId}:`, err);
+    } finally {
+      setPingingId(null);
+    }
+  };
 
   const handleDelete = async (agent) => {
     if (!window.confirm(`Are you sure you want to completely delete Agent "${agent.name}"?`)) return;
     try {
       await agentsApi.deactivateAgent(agent.id);
-      fetchAgents();
+      fetchAgents(false);
     } catch (err) {
       console.error('Failed to delete agent:', err);
     }
@@ -59,16 +91,31 @@ export default function AgentsPage() {
         <div>
           <h1 className="text-xl font-bold text-white font-mono uppercase tracking-wider flex items-center space-x-2">
             <Server className="w-6 h-6 text-red-500" />
-            <span>Agent Servers</span>
+            <span>Agent Devices</span>
           </h1>
-          <p className="text-xs text-neutral-400 font-mono mt-1">
-            Distributed sensor agents running on agent servers executing iptables rules
+          <p className="text-xs text-neutral-400 font-mono mt-1 flex items-center space-x-2">
+            <span>Enrolled target devices (PCs, servers, endpoints) executing iptables rules</span>
+            <span className="text-neutral-600">•</span>
+            <span className="text-emerald-400 flex items-center space-x-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Ping health check: 20s interval</span>
+            </span>
           </p>
         </div>
 
         <div className="flex items-center space-x-2 self-start sm:self-auto">
           <button
-            onClick={fetchAgents}
+            onClick={handlePingAll}
+            disabled={isPingingAll || isLoading}
+            className="p-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:text-white flex items-center space-x-1.5 text-xs font-mono transition-colors"
+            title="Ping all enrolled devices now"
+          >
+            <Radio className={`w-3.5 h-3.5 ${isPingingAll ? 'animate-pulse text-amber-400' : 'text-neutral-400'}`} />
+            <span>{isPingingAll ? 'Pinging All...' : 'Ping All'}</span>
+          </button>
+
+          <button
+            onClick={() => fetchAgents(true)}
             disabled={isLoading}
             className="p-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 hover:text-white flex items-center space-x-1.5 text-xs font-mono transition-colors"
           >
@@ -90,9 +137,9 @@ export default function AgentsPage() {
       {agents.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-neutral-900/80 border border-neutral-800 text-neutral-400 font-mono text-xs">
           <Server className="w-12 h-12 text-neutral-600 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-white">No Agent Servers Registered</p>
+          <p className="text-sm font-semibold text-white">No Agent Devices Registered</p>
           <p className="mt-1 max-w-sm mx-auto text-neutral-400">
-            Click "Enroll New Agent" to generate API credentials for your target Linux servers.
+            Click "Enroll New Agent" to generate API credentials for your target devices (PCs, servers, endpoints).
           </p>
         </div>
       ) : (
@@ -182,7 +229,17 @@ export default function AgentsPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="relative z-10 flex justify-end pt-1">
+                <div className="relative z-10 flex items-center justify-between pt-1">
+                  <button
+                    onClick={() => handlePingSingle(agent.id)}
+                    disabled={pingingId === agent.id}
+                    className="px-2.5 py-1.5 rounded bg-neutral-900/90 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 hover:border-neutral-600 transition-colors text-[11px] flex items-center space-x-1.5 shadow-sm"
+                    title="Ping device IP address now"
+                  >
+                    <Radio className={`w-3.5 h-3.5 ${pingingId === agent.id ? 'animate-pulse text-amber-400' : 'text-neutral-400'}`} />
+                    <span>{pingingId === agent.id ? 'Pinging...' : 'Ping IP'}</span>
+                  </button>
+
                   <button
                     onClick={() => handleDelete(agent)}
                     className="px-3 py-1.5 rounded bg-neutral-900/90 hover:bg-red-950/90 text-neutral-400 hover:text-red-400 border border-neutral-800 hover:border-red-800/60 transition-colors text-[11px] flex items-center space-x-1.5 shadow-sm"

@@ -113,6 +113,14 @@ export const agentsApi = {
   deactivateAgent: async (agentId) => {
     const res = await api.delete(`/agents/${agentId}`);
     return res.data;
+  },
+  pingAgent: async (agentId) => {
+    const res = await api.post(`/agents/${agentId}/ping`);
+    return res.data;
+  },
+  pingAllAgents: async () => {
+    const res = await api.post('/agents/ping-all');
+    return res.data;
   }
 };
 

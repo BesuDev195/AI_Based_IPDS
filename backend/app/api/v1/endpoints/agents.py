@@ -108,3 +108,30 @@ async def deactivate_agent(
     """Revokes an agent's access, preventing further ingestion or command polling."""
     agent = await agent_service.deactivate_agent(db, agent_id)
     return AgentResponse.model_validate(agent)
+
+
+@router.post(
+    "/{agent_id}/ping",
+    response_model=AgentResponse,
+    summary="Ping Target Server Agent"
+)
+async def ping_agent(
+    agent_id: int = Path(..., ge=1),
+    db: AsyncSession = Depends(get_db),
+    agent_service: AgentService = Depends(get_agent_service)
+) -> AgentResponse:
+    """Sends an ICMP ping to the target server IP and updates its status (ACTIVE or OFF)."""
+    agent, _ = await agent_service.ping_agent(db, agent_id)
+    return AgentResponse.model_validate(agent)
+
+
+@router.post(
+    "/ping-all",
+    summary="Ping All Target Server Agents"
+)
+async def ping_all_agents(
+    db: AsyncSession = Depends(get_db),
+    agent_service: AgentService = Depends(get_agent_service)
+):
+    """Pings all enrolled target servers concurrently and returns updated status counts."""
+    return await agent_service.ping_all_agents(db)

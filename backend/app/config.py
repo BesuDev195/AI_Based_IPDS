@@ -75,6 +75,14 @@ class Settings(BaseSettings):
         default="X-Agent-Key",
         description="HTTP header name used by Target Server IPDS Agents for authentication"
     )
+    AGENT_PING_INTERVAL_SECONDS: int = Field(
+        default=20,
+        description="Interval in seconds for periodic background ping health check of enrolled agent devices"
+    )
+    AGENT_PING_TIMEOUT_SECONDS: float = Field(
+        default=1.0,
+        description="Timeout in seconds for ping reachability checks"
+    )
 
     # Security & Auth
     SECRET_KEY: str = "default-development-secret-change-in-production-32chars"

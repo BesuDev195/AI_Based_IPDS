@@ -22,7 +22,32 @@ async def test_agent_registration_by_sysadmin(auth_client: AsyncClient):
     assert data["ip_address"] == "192.0.2.50"
     assert "api_key" in data
     assert data["api_key"].startswith("ipds_agent_")
+    # 192.0.2.50 is an unreachable documentation IP, so ping sets it to OFF
+    assert data["status"] == "OFF"
+
+
+@pytest.mark.asyncio
+async def test_agent_registration_reachable_ip(auth_client: AsyncClient):
+    """Verifies that an agent with reachable IP (e.g., 127.0.0.1) enrolls as ACTIVE."""
+    payload = {
+        "name": "local-sensor",
+        "ip_address": "127.0.0.1",
+        "hostname": "localhost"
+    }
+    response = await auth_client.post("/api/v1/agents/register", json=payload)
+    assert response.status_code == 201
+    data = response.json()
     assert data["status"] == "ACTIVE"
+
+    # Test individual ping endpoint
+    ping_resp = await auth_client.post(f"/api/v1/agents/{data['id']}/ping")
+    assert ping_resp.status_code == 200
+    assert ping_resp.json()["status"] == "ACTIVE"
+
+    # Test ping-all endpoint
+    all_resp = await auth_client.post("/api/v1/agents/ping-all")
+    assert all_resp.status_code == 200
+    assert "total" in all_resp.json()
 
 
 @pytest.mark.asyncio

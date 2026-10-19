@@ -24,6 +24,7 @@ class AttackType(str, Enum):
 class AgentStatus(str, Enum):
     """Lifecycle status of Target Server IPDS Agents."""
     ACTIVE = "ACTIVE"
+    OFF = "OFF"
     INACTIVE = "INACTIVE"
     DISCONNECTED = "DISCONNECTED"
 

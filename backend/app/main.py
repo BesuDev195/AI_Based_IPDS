@@ -3,6 +3,7 @@
 Configures application lifespan, CORS middleware, exception handlers, and routing.
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,29 @@ from app.db.session import init_db
 from app.db.supabase import get_supabase_client
 from app.ml.model_loader import ml_model_loader
 from app.api.v1.router import api_router
+
+
+async def _periodic_agent_ping_worker():
+    """Background task to periodically ping enrolled target agent devices (servers, PCs, etc.)."""
+    from app.db.session import AsyncSessionLocal
+    from app.services.agent_service import get_agent_service
+
+    interval = settings.AGENT_PING_INTERVAL_SECONDS
+    logger.info(f"Started periodic agent ping health worker (interval: {interval}s)")
+
+    while True:
+        try:
+            await asyncio.sleep(interval)
+            async with AsyncSessionLocal() as session:
+                agent_service = get_agent_service()
+                res = await agent_service.ping_all_agents(session)
+                if res["total"] > 0:
+                    logger.debug(f"[Ping Health Check] {res['total']} agents: {res['active']} ACTIVE, {res['off']} OFF")
+        except asyncio.CancelledError:
+            logger.info("Stopping periodic agent ping worker.")
+            break
+        except Exception as e:
+            logger.error(f"[Ping Health Check Worker Error]: {e}")
 
 
 @asynccontextmanager
@@ -39,10 +63,18 @@ async def lifespan(app: FastAPI):
     # Load machine learning model (or enable heuristic fallback)
     ml_model_loader.load()
 
+    # Start periodic agent ping worker
+    ping_worker_task = asyncio.create_task(_periodic_agent_ping_worker())
+
     yield
 
     # 2. Shutdown Routine
     logger.info(f"Shutting down {settings.PROJECT_NAME} gracefully...")
+    ping_worker_task.cancel()
+    try:
+        await ping_worker_task
+    except asyncio.CancelledError:
+        pass
 
 
 def create_application() -> FastAPI:
