@@ -1,6 +1,6 @@
 """Database session management with async SQLAlchemy engine.
 
-Works seamlessly with Supabase PostgreSQL (via asyncpg) or local SQLite.
+Works seamlessly with self-hosted PostgreSQL (via asyncpg) or local SQLite.
 """
 
 from typing import AsyncGenerator
@@ -18,13 +18,6 @@ connect_args = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args["check_same_thread"] = False
 elif "pooler.supabase.com" in settings.DATABASE_URL or ":6543" in settings.DATABASE_URL:
-    # NOTE ON SQL INJECTION & PARAMETERIZATION:
-    # Supabase Transaction Pooler (PgBouncer/Supavisor on port 6543) requires setting
-    # statement_cache_size=0 because PgBouncer multiplexes backend server connections.
-    # IMPORTANT: This disables the client-side *cache* of prepared statement handles,
-    # NOT parameterization. All queries executed through SQLAlchemy and asyncpg continue
-    # to use strict protocol-level bind parameters ($1, $2, ...), ensuring complete
-    # protection against SQL injection (SQLI).
     connect_args["statement_cache_size"] = 0
     connect_args["prepared_statement_cache_size"] = 0
 
@@ -67,14 +60,14 @@ async def init_db() -> None:
     """
     try:
         # Check for placeholder credentials
-        if any(ph in settings.DATABASE_URL for ph in ["[PROJECT-REF]", "[YOUR-PASSWORD]", "[REGION]", "your-project-ref"]):
+        if any(ph in settings.DATABASE_URL for ph in ["[YOUR-PASSWORD]", "your-password", "your-db-password"]):
             raise ValueError(
-                "DATABASE_URL in backend/.env still contains placeholder values ('[PROJECT-REF]', '[YOUR-PASSWORD]', '[REGION]'). "
-                "Please replace them with your actual Supabase connection string from the Supabase Dashboard."
+                "DATABASE_URL in backend/.env still contains placeholder values. "
+                "Please replace them with your actual PostgreSQL connection credentials."
             )
 
-        # Import models so Base.metadata knows about them
-        from app.models import network_log, alert, blocked_ip, user  # noqa: F401
+        # Import all models so Base.metadata registers them
+        from app.models import NetworkLog, Alert, BlockedIP, User, Agent, PreventionCommand  # noqa: F401
 
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)

@@ -1,28 +1,23 @@
-"""Database Connection Verification Script.
+"""Database Connection & Integrity Verification Script.
 
-Tests connection to PostgreSQL (Supabase) via SQLAlchemy/asyncpg
-and verifies table creation and Supabase SDK integration.
+Tests connection to self-hosted PostgreSQL via SQLAlchemy/asyncpg,
+verifies table creation, integrity of existing records, and query capability.
 """
 
 import sys
 import asyncio
-import pytest
 from sqlalchemy import text
 from app.config import settings
-from app.core.logging import logger
 from app.db.session import engine, init_db
-from app.db.supabase import get_supabase_client
 
 
-@pytest.mark.asyncio
 async def test_database():
     print("=" * 60)
-    print("AI-NIDPS Database Connection Test")
+    print("AI-NIDPS Self-Hosted PostgreSQL Connection Test")
     print("=" * 60)
 
     # 1. Inspect DATABASE_URL
     raw_url = settings.DATABASE_URL
-    # Mask password for display
     masked_url = raw_url
     if "@" in raw_url:
         proto_user, host_part = raw_url.split("@", 1)
@@ -33,59 +28,69 @@ async def test_database():
     print(f"\n[1] Testing Database URL: {masked_url}")
 
     # Check for unreplaced placeholders
-    if any(placeholder in raw_url for placeholder in ["[YOUR-PASSWORD]", "[PROJECT-REF]", "your-project-ref", "your-supabase-password"]):
+    if any(ph in raw_url for ph in ["[YOUR-PASSWORD]", "your-password"]):
         print("\n[!] WARNING: Placeholder values detected in DATABASE_URL!")
-        print("    Please replace [PROJECT-REF] and [YOUR-PASSWORD] with your actual Supabase credentials in backend/.env.")
-        print("    Example: postgresql+asyncpg://postgres.yourref:yourpass@aws-0-region.pooler.supabase.com:6543/postgres")
+        print("    Please replace placeholders with your actual PostgreSQL credentials in backend/.env.")
         return False
 
-    # 2. Test direct connection & query
-    print("\n[2] Connecting to Database...")
+    # 2. Test direct connection & PostgreSQL engine info
+    print("\n[2] Connecting to PostgreSQL...")
     try:
         async with engine.connect() as conn:
             result = await conn.execute(text("SELECT version();"))
             db_version = result.scalar()
-            print(f"    [+] Successfully connected to database!")
-            print(f"    [+] Database Engine Info: {db_version[:70]}...")
+            print("    [+] Successfully connected to PostgreSQL!")
+            print(f"    [+] Engine Info: {db_version[:70]}...")
     except Exception as exc:
         print(f"\n    [-] Connection FAILED: {exc}")
-        print("\nTroubleshooting tips for Supabase:")
-        print("  - Ensure your password is correct (URL-encode special characters like @, #, etc.)")
-        print("  - If using IPv4, use the Transaction Pooler (port 6543, pooler.supabase.com)")
-        print("  - Verify your Supabase project is active (not paused)")
+        print("\nTroubleshooting tips for local PostgreSQL:")
+        print("  - Ensure Docker container or local service is running (e.g. docker ps)")
+        print("  - Check host/port in DATABASE_URL (default: localhost:5432)")
+        print("  - Ensure database 'ai_nidps_db' exists")
         return False
 
-    # 3. Test table initialization
-    print("\n[3] Verifying / Initializing Database Tables...")
+    # 3. Test table initialization & schema verification
+    print("\n[3] Verifying Database Tables & Schema...")
     try:
         await init_db()
         async with engine.connect() as conn:
-            # Use parameterized queries to prevent any SQL injection risk
-            if not raw_url.startswith("sqlite"):
-                stmt = text("SELECT table_name FROM information_schema.tables WHERE table_schema = :schema;")
-                tables_result = await conn.execute(stmt, {"schema": "public"})
-            else:
-                stmt = text("SELECT name FROM sqlite_master WHERE type = :tbl_type;")
-                tables_result = await conn.execute(stmt, {"tbl_type": "table"})
-            tables = [row[0] for row in tables_result.fetchall()]
-            print(f"    [+] Tables verified in database: {', '.join(tables)}")
+            stmt = text("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;")
+            tables_result = await conn.execute(stmt)
+            tables = [row[0] for row in tables_result.fetchall() if row[0] != "alembic_version"]
+            print(f"    [+] Tables verified in PostgreSQL: {', '.join(tables)}")
+
+            required_tables = ["users", "agents", "network_logs", "alerts", "blocked_ips", "prevention_commands"]
+            for rt in required_tables:
+                if rt not in tables:
+                    print(f"    [-] Missing required table: {rt}")
+                    return False
     except Exception as exc:
-        print(f"    [-] Failed to initialize tables: {exc}")
+        print(f"    [-] Failed to initialize/verify tables: {exc}")
         return False
 
-    # 4. Test Supabase Client SDK (Optional)
-    print("\n[4] Testing Supabase Client SDK...")
-    if settings.SUPABASE_URL and settings.SUPABASE_KEY and "[PROJECT-REF]" not in settings.SUPABASE_URL:
-        client = get_supabase_client()
-        if client:
-            print("    [+] Supabase SDK Client successfully authenticated!")
-        else:
-            print("    [-] Supabase SDK Client could not be initialized.")
-    else:
-        print("    [i] Supabase URL / Key not configured or placeholder used. Skipping SDK test.")
+    # 4. Verify existing records and integrity
+    print("\n[4] Verifying Migrated Data & Record Counts...")
+    try:
+        async with engine.connect() as conn:
+            for tbl in ["users", "agents", "network_logs", "alerts", "blocked_ips", "prevention_commands"]:
+                count_res = await conn.execute(text(f"SELECT COUNT(*) FROM {tbl};"))
+                count = count_res.scalar()
+                print(f"    [+] Table '{tbl}': {count} record(s)")
+
+            # Verify admin user exists
+            user_res = await conn.execute(text("SELECT username, email, role, is_active FROM users WHERE username = 'sysadmin';"))
+            admin_row = user_res.fetchone()
+            if admin_row:
+                print(f"    [+] Sysadmin user verified: {admin_row[0]} ({admin_row[1]}) [Role: {admin_row[2]}, Active: {admin_row[3]}]")
+            else:
+                print("    [-] Sysadmin user not found!")
+                return False
+    except Exception as exc:
+        print(f"    [-] Data verification failed: {exc}")
+        return False
 
     print("\n" + "=" * 60)
-    print("[SUCCESS] All checks passed! Backend database is ready.")
+    print("[SUCCESS] All checks passed! Self-hosted PostgreSQL is ready.")
     print("=" * 60 + "\n")
     return True
 

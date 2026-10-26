@@ -11,7 +11,6 @@ from app.config import settings
 from app.core.logging import logger
 from app.core.exceptions import register_exception_handlers
 from app.db.session import init_db
-from app.db.supabase import get_supabase_client
 from app.ml.model_loader import ml_model_loader
 from app.api.v1.router import api_router
 
@@ -56,9 +55,6 @@ async def lifespan(app: FastAPI):
     from app.services.auth_service import get_auth_service
     async with AsyncSessionLocal() as session:
         await get_auth_service().initialize_first_sysadmin(session)
-
-    # Initialize Supabase client (if credentials provided)
-    get_supabase_client()
 
     # Load machine learning model (or enable heuristic fallback)
     ml_model_loader.load()

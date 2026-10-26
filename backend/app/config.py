@@ -17,16 +17,15 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    # Database Settings (PostgreSQL / Supabase)
-    # Default is a local SQLite database for zero-config testing and local development
+    # Database Settings (Self-hosted PostgreSQL via asyncpg)
     DATABASE_URL: str = Field(
-        default="sqlite+aiosqlite:///./ai_nidps.db",
-        description="Async PostgreSQL or SQLite connection string"
+        default="postgresql+asyncpg://postgres:postgres@localhost:5432/ai_nidps_db",
+        description="Async PostgreSQL connection string"
     )
 
-    # Supabase Client Credentials (Optional direct API access)
-    SUPABASE_URL: str = Field(default="", description="Supabase project URL")
-    SUPABASE_KEY: str = Field(default="", description="Supabase API key")
+    # Legacy Supabase Client Credentials (Deprecated, kept for backwards compatibility)
+    SUPABASE_URL: str = Field(default="", description="Legacy Supabase project URL")
+    SUPABASE_KEY: str = Field(default="", description="Legacy Supabase API key")
 
     # CORS Settings (Allowed Frontend Origins)
     CORS_ORIGINS: Union[List[str], str] = Field(
