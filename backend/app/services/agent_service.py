@@ -174,15 +174,24 @@ class AgentService:
             raise EntityNotFoundError(f"Agent with ID {agent_id} not found.")
 
         is_reachable = await ping_host(agent.ip_address, timeout_seconds=settings.AGENT_PING_TIMEOUT_SECONDS)
-        new_status = AgentStatus.ACTIVE.value if is_reachable else AgentStatus.OFF.value
+        now = datetime.now(timezone.utc)
 
-        agent.status = new_status
         if is_reachable:
-            agent.last_heartbeat = datetime.now(timezone.utc)
+            agent.status = AgentStatus.ACTIVE.value
+            agent.last_heartbeat = now
+        else:
+            # If ping was not answered, check if the agent sent a recent heartbeat (within 2 minutes)
+            is_recently_active = False
+            if agent.last_heartbeat:
+                hb = agent.last_heartbeat if agent.last_heartbeat.tzinfo else agent.last_heartbeat.replace(tzinfo=timezone.utc)
+                if now - hb < timedelta(minutes=2):
+                    is_recently_active = True
+
+            agent.status = AgentStatus.ACTIVE.value if is_recently_active else AgentStatus.OFF.value
 
         await session.commit()
         await session.refresh(agent)
-        logger.info(f"Ping checked Agent #{agent_id} ({agent.name} - {agent.ip_address}): reachable={is_reachable} -> status={new_status}")
+        logger.info(f"Ping checked Agent #{agent_id} ({agent.name} - {agent.ip_address}): reachable={is_reachable} -> status={agent.status}")
         return agent, is_reachable
 
     async def ping_all_agents(self, session: AsyncSession) -> Dict[str, Any]:
@@ -193,14 +202,25 @@ class AgentService:
         if not agents:
             return {"total": 0, "active": 0, "off": 0}
 
+        now = datetime.now(timezone.utc)
+
         async def check_single(ag: Agent) -> bool:
             try:
                 reachable = await ping_host(ag.ip_address, timeout_seconds=settings.AGENT_PING_TIMEOUT_SECONDS)
-                new_status = AgentStatus.ACTIVE.value if reachable else AgentStatus.OFF.value
-                ag.status = new_status
                 if reachable:
-                    ag.last_heartbeat = datetime.now(timezone.utc)
-                return reachable
+                    ag.status = AgentStatus.ACTIVE.value
+                    ag.last_heartbeat = now
+                    return True
+
+                # If ping failed, check if the agent actively sent telemetry / heartbeat within 2 minutes
+                if ag.last_heartbeat:
+                    hb = ag.last_heartbeat if ag.last_heartbeat.tzinfo else ag.last_heartbeat.replace(tzinfo=timezone.utc)
+                    if now - hb < timedelta(minutes=2):
+                        ag.status = AgentStatus.ACTIVE.value
+                        return True
+
+                ag.status = AgentStatus.OFF.value
+                return False
             except Exception as exc:
                 logger.debug(f"Error pinging agent #{ag.id} ({ag.ip_address}): {exc}")
                 ag.status = AgentStatus.OFF.value

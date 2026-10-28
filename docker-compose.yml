@@ -17,6 +17,33 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai_nidps_backend
+    restart: unless-stopped
+    cap_add:
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ai_nidps_db}
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      DEBUG: "true"
+      AUTO_PREVENTION_ENABLED: "false"
+      FIREWALL_BACKEND: "simulation"
+      AGENT_PING_INTERVAL_SECONDS: "20"
+      AGENT_PING_TIMEOUT_SECONDS: "1.5"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
     driver: local
