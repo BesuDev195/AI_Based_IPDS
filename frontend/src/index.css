@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  
+  body {
+    background-color: #0b0d10; /* carbon dark */
+    color: #f3f4f6; /* neutral-100 */
+    overflow-x: hidden;
+  }
+
+  /* Custom Clean Scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b0d10;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #252933; /* carbon-border */
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #dc2626; /* brand red */
+  }
+}
