@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training datasets
+training/data/
+
+# Trained models
+training/models/*.joblib
+training/models/*.pkl
+training/models/*.keras
+
+# Generated training outputs
+training/logs/
+training/plots/
